@@ -1,0 +1,164 @@
+[
+  {
+    "image_id": "01_pass_clean_pack",
+    "note": "Clean pack: everything agrees with the spec.",
+    "expected_outcome": "PASS",
+    "quality": {"blur_score": 250, "brightness": 130, "framing_ok": true},
+    "detections": [{"label": "box_damage", "confidence": 0.08}],
+    "ocr": [
+      {"field": "expiry_date", "engine": "paddle",  "text": "EXP 12/2027",   "confidence": 0.93},
+      {"field": "expiry_date", "engine": "easyocr", "text": "EXP 12/2027",   "confidence": 0.90},
+      {"field": "mfg_date",    "engine": "paddle",  "text": "MFG 06/2026",   "confidence": 0.92},
+      {"field": "mfg_date",    "engine": "easyocr", "text": "MFG 06/2026",   "confidence": 0.89},
+      {"field": "mrp",         "engine": "paddle",  "text": "MRP Rs. 45.00", "confidence": 0.95},
+      {"field": "mrp",         "engine": "easyocr", "text": "MRP Rs.45.00",  "confidence": 0.91},
+      {"field": "batch",       "engine": "paddle",  "text": "AB1234",        "confidence": 0.96},
+      {"field": "batch",       "engine": "easyocr", "text": "AB1234",        "confidence": 0.94}
+    ],
+    "barcode": {"decoded": true, "value": "8901234567890", "symbology": "EAN-13"},
+    "anomaly_score": 0.12
+  },
+  {
+    "image_id": "02_fail_confident_damage",
+    "note": "Detector is sure the carton is damaged.",
+    "expected_outcome": "FAIL",
+    "quality": {"blur_score": 240, "brightness": 125, "framing_ok": true},
+    "detections": [{"label": "box_damage", "confidence": 0.82}],
+    "ocr": [
+      {"field": "expiry_date", "engine": "paddle",  "text": "12/2027",       "confidence": 0.93},
+      {"field": "expiry_date", "engine": "easyocr", "text": "12/2027",       "confidence": 0.90},
+      {"field": "mfg_date",    "engine": "paddle",  "text": "06/2026",       "confidence": 0.92},
+      {"field": "mfg_date",    "engine": "easyocr", "text": "06/2026",       "confidence": 0.89},
+      {"field": "mrp",         "engine": "paddle",  "text": "Rs. 45.00",     "confidence": 0.95},
+      {"field": "mrp",         "engine": "easyocr", "text": "Rs. 45.00",     "confidence": 0.91},
+      {"field": "batch",       "engine": "paddle",  "text": "AB1234",        "confidence": 0.96},
+      {"field": "batch",       "engine": "easyocr", "text": "AB1234",        "confidence": 0.94}
+    ],
+    "barcode": {"decoded": true, "value": "8901234567890", "symbology": "EAN-13"},
+    "anomaly_score": 0.20
+  },
+  {
+    "image_id": "03_fail_expired",
+    "note": "Both OCR engines agree the pack is past its expiry date.",
+    "expected_outcome": "FAIL",
+    "quality": {"blur_score": 260, "brightness": 135, "framing_ok": true},
+    "detections": [],
+    "ocr": [
+      {"field": "expiry_date", "engine": "paddle",  "text": "EXP 03/2025",   "confidence": 0.94},
+      {"field": "expiry_date", "engine": "easyocr", "text": "EXP 03-2025",   "confidence": 0.91},
+      {"field": "mfg_date",    "engine": "paddle",  "text": "MFG 09/2024",   "confidence": 0.92},
+      {"field": "mfg_date",    "engine": "easyocr", "text": "MFG 09/2024",   "confidence": 0.90},
+      {"field": "mrp",         "engine": "paddle",  "text": "MRP Rs. 45.00", "confidence": 0.95},
+      {"field": "mrp",         "engine": "easyocr", "text": "MRP Rs. 45.00", "confidence": 0.92},
+      {"field": "batch",       "engine": "paddle",  "text": "AB1234",        "confidence": 0.96},
+      {"field": "batch",       "engine": "easyocr", "text": "AB1234",        "confidence": 0.94}
+    ],
+    "barcode": {"decoded": true, "value": "8901234567890", "symbology": "EAN-13"},
+    "anomaly_score": 0.10
+  },
+  {
+    "image_id": "04_fail_wrong_barcode",
+    "note": "A valid barcode, but it belongs to a different product.",
+    "expected_outcome": "FAIL",
+    "quality": {"blur_score": 255, "brightness": 128, "framing_ok": true},
+    "detections": [],
+    "ocr": [
+      {"field": "expiry_date", "engine": "paddle",  "text": "12/2027",       "confidence": 0.93},
+      {"field": "expiry_date", "engine": "easyocr", "text": "12/2027",       "confidence": 0.90},
+      {"field": "mfg_date",    "engine": "paddle",  "text": "06/2026",       "confidence": 0.92},
+      {"field": "mfg_date",    "engine": "easyocr", "text": "06/2026",       "confidence": 0.89},
+      {"field": "mrp",         "engine": "paddle",  "text": "Rs. 45.00",     "confidence": 0.95},
+      {"field": "mrp",         "engine": "easyocr", "text": "Rs. 45.00",     "confidence": 0.91},
+      {"field": "batch",       "engine": "paddle",  "text": "AB1234",        "confidence": 0.96},
+      {"field": "batch",       "engine": "easyocr", "text": "AB1234",        "confidence": 0.94}
+    ],
+    "barcode": {"decoded": true, "value": "8909876543210", "symbology": "EAN-13"},
+    "anomaly_score": 0.11
+  },
+  {
+    "image_id": "05_fail_wrong_mrp",
+    "note": "Both engines agree the printed price is 49.00, spec says 45.00.",
+    "expected_outcome": "FAIL",
+    "quality": {"blur_score": 250, "brightness": 130, "framing_ok": true},
+    "detections": [],
+    "ocr": [
+      {"field": "expiry_date", "engine": "paddle",  "text": "12/2027",       "confidence": 0.93},
+      {"field": "expiry_date", "engine": "easyocr", "text": "12/2027",       "confidence": 0.90},
+      {"field": "mfg_date",    "engine": "paddle",  "text": "06/2026",       "confidence": 0.92},
+      {"field": "mfg_date",    "engine": "easyocr", "text": "06/2026",       "confidence": 0.89},
+      {"field": "mrp",         "engine": "paddle",  "text": "MRP Rs. 49.00", "confidence": 0.95},
+      {"field": "mrp",         "engine": "easyocr", "text": "MRP Rs. 49.00", "confidence": 0.91},
+      {"field": "batch",       "engine": "paddle",  "text": "AB1234",        "confidence": 0.96},
+      {"field": "batch",       "engine": "easyocr", "text": "AB1234",        "confidence": 0.94}
+    ],
+    "barcode": {"decoded": true, "value": "8901234567890", "symbology": "EAN-13"},
+    "anomaly_score": 0.10
+  },
+  {
+    "image_id": "06_review_ocr_disagree",
+    "note": "The two OCR engines read different expiry dates, so a human decides.",
+    "expected_outcome": "REVIEW",
+    "quality": {"blur_score": 230, "brightness": 120, "framing_ok": true},
+    "detections": [],
+    "ocr": [
+      {"field": "expiry_date", "engine": "paddle",  "text": "12/2027",       "confidence": 0.85},
+      {"field": "expiry_date", "engine": "easyocr", "text": "12/2021",       "confidence": 0.80},
+      {"field": "mfg_date",    "engine": "paddle",  "text": "06/2026",       "confidence": 0.92},
+      {"field": "mfg_date",    "engine": "easyocr", "text": "06/2026",       "confidence": 0.89},
+      {"field": "mrp",         "engine": "paddle",  "text": "Rs. 45.00",     "confidence": 0.95},
+      {"field": "mrp",         "engine": "easyocr", "text": "Rs. 45.00",     "confidence": 0.91},
+      {"field": "batch",       "engine": "paddle",  "text": "AB1234",        "confidence": 0.96},
+      {"field": "batch",       "engine": "easyocr", "text": "AB1234",        "confidence": 0.94}
+    ],
+    "barcode": {"decoded": true, "value": "8901234567890", "symbology": "EAN-13"},
+    "anomaly_score": 0.15
+  },
+  {
+    "image_id": "07_review_possible_damage",
+    "note": "Weak damage signal (0.30): below fail, above the review line for box_damage.",
+    "expected_outcome": "REVIEW",
+    "quality": {"blur_score": 245, "brightness": 126, "framing_ok": true},
+    "detections": [{"label": "box_damage", "confidence": 0.30}],
+    "ocr": [
+      {"field": "expiry_date", "engine": "paddle",  "text": "12/2027",       "confidence": 0.93},
+      {"field": "expiry_date", "engine": "easyocr", "text": "12/2027",       "confidence": 0.90},
+      {"field": "mfg_date",    "engine": "paddle",  "text": "06/2026",       "confidence": 0.92},
+      {"field": "mfg_date",    "engine": "easyocr", "text": "06/2026",       "confidence": 0.89},
+      {"field": "mrp",         "engine": "paddle",  "text": "Rs. 45.00",     "confidence": 0.95},
+      {"field": "mrp",         "engine": "easyocr", "text": "Rs. 45.00",     "confidence": 0.91},
+      {"field": "batch",       "engine": "paddle",  "text": "AB1234",        "confidence": 0.96},
+      {"field": "batch",       "engine": "easyocr", "text": "AB1234",        "confidence": 0.94}
+    ],
+    "barcode": {"decoded": true, "value": "8901234567890", "symbology": "EAN-13"},
+    "anomaly_score": 0.18
+  },
+  {
+    "image_id": "08_review_anomaly",
+    "note": "Everything reads fine but the pack looks unusual: anomaly alone only asks for review.",
+    "expected_outcome": "REVIEW",
+    "quality": {"blur_score": 250, "brightness": 130, "framing_ok": true},
+    "detections": [],
+    "ocr": [
+      {"field": "expiry_date", "engine": "paddle",  "text": "12/2027",       "confidence": 0.93},
+      {"field": "expiry_date", "engine": "easyocr", "text": "12/2027",       "confidence": 0.90},
+      {"field": "mfg_date",    "engine": "paddle",  "text": "06/2026",       "confidence": 0.92},
+      {"field": "mfg_date",    "engine": "easyocr", "text": "06/2026",       "confidence": 0.89},
+      {"field": "mrp",         "engine": "paddle",  "text": "Rs. 45.00",     "confidence": 0.95},
+      {"field": "mrp",         "engine": "easyocr", "text": "Rs. 45.00",     "confidence": 0.91},
+      {"field": "batch",       "engine": "paddle",  "text": "AB1234",        "confidence": 0.96},
+      {"field": "batch",       "engine": "easyocr", "text": "AB1234",        "confidence": 0.94}
+    ],
+    "barcode": {"decoded": true, "value": "8901234567890", "symbology": "EAN-13"},
+    "anomaly_score": 0.71
+  },
+  {
+    "image_id": "09_recapture_blurry_photo",
+    "note": "Photo too blurry to judge: ask for a new photo instead of guessing.",
+    "expected_outcome": "RECAPTURE",
+    "quality": {"blur_score": 40, "brightness": 130, "framing_ok": true},
+    "detections": [{"label": "box_damage", "confidence": 0.90}],
+    "ocr": [],
+    "barcode": {"decoded": false},
+    "anomaly_score": 0.30
+  }
+]

@@ -1,0 +1,23 @@
+# Starting values - NOT calibrated. Copy this file, tune it on your calibration
+# photos, change `version`, then freeze it before the held-out test.
+version: own-photos-v1-2026-12
+
+damage_default:
+  review_min: 0.25     # at or above: a human looks at it
+  fail_min: 0.60       # at or above: confident FAIL
+damage_by_label:
+  box_damage:          # weak class (the detector misses a lot) -> look earlier
+    review_min: 0.15
+    fail_min: 0.55
+  label_print_defect:  # tiny defects, also weak -> look earlier
+    review_min: 0.15
+    fail_min: 0.60
+
+min_blur: 100.0        # Laplacian variance; lower = RECAPTURE
+min_brightness: 60.0
+max_brightness: 200.0
+
+min_ocr_confidence: 0.60
+require_two_ocr_engines: true
+
+anomaly_review_min: 0.50   # anomaly can only send a pack to REVIEW

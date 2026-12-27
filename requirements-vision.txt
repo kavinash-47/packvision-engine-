@@ -1,0 +1,8 @@
+# The AI parts. Install these after requirements.txt:   pip install -r requirements-vision.txt
+# Large download (PyTorch is about 200 MB or more). Without them the server still runs, but the damage
+# and label-text checks are reported as "not evaluated" and most photos go to REVIEW.
+ultralytics>=8.3        # damage detector (YOLO11). Licence: AGPL-3.0 - check before any commercial use
+easyocr>=1.7            # OCR engine 1 (downloads its language models on first start)
+rapidocr>=3.0           # OCR engine 2 (PaddleOCR models through ONNX; works on new Python versions too)
+transformers>=4.40       # DINOv2 backbone of the damage classifier (downloads about 90 MB on first start)
+onnxruntime>=1.18       # runs the ONNX damage classifier, ONNX detector, and RapidOCR models

@@ -1,0 +1,25 @@
+# PackVision AI with Docker Compose (NFR5).
+#   copy .env.example .env      (then edit the two values in .env)
+#   docker compose up -d --build
+#   open http://localhost:8000
+services:
+  packvision:
+    build: .
+    image: packvision:latest
+    container_name: packvision-app
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    environment:
+      PACKVISION_DB: sqlite:////app/data/packvision.db
+      PACKVISION_DATA: /app/data
+    volumes:
+      - ./data:/app/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 120s

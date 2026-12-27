@@ -1,0 +1,22 @@
+# Spec for one product (SKU). Mock label - not a real product.
+sku: DEMO-CARTON-01
+name: Demo biscuit carton (printed mock label)
+gtin: "8901234567890"          # barcode number this product must carry
+
+# Detector labels that count as defects for this product.
+forbidden_labels:
+  - box_damage
+  - label_print_defect
+
+# What the printed label must say.
+text_fields:
+  - name: expiry_date
+    kind: expiry_date           # must not be in the past
+  - name: mfg_date
+    kind: mfg_date              # must not be in the future; expiry must be after it
+  - name: mrp
+    kind: price
+    expected: "45.00"           # price printed on the pack must be exactly this
+  - name: batch
+    kind: text
+    pattern: "[A-Z]{2}[0-9]{4}" # two letters + four digits, e.g. AB1234

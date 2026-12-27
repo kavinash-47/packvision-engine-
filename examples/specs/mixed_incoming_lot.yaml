@@ -1,0 +1,25 @@
+# Spec for a MIXED incoming lot (many different products in one batch), used for the Objective 4
+# comparison with manual inspection on final_test/. Different products carry different barcodes and
+# prices, so only checks that apply to every pack are used: damage, and the printed dates when they can be
+# read (expired pack -> FAIL, expiry before manufacture -> FAIL). Nothing is required to be printed,
+# because many photos show the front of the pack.
+sku: MIXED-LOT
+name: Mixed incoming lot (any pack)
+forbidden_labels:
+  - box_damage
+  - bottle_crushed
+  - missing_cap
+  - cap_surface_defect
+  - broken_blister
+  - missing_pill
+  - label_print_defect
+active_checks:
+  - damage
+  - text
+text_fields:
+  - name: expiry_date
+    kind: expiry_date
+    required: false
+  - name: mfg_date
+    kind: mfg_date
+    required: false

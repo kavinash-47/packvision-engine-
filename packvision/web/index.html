@@ -1,0 +1,2561 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PackVision AI</title>
+<style>
+/* PackVision AI - quality-control console. System fonts only, no outside files (the CSP allows only 'self'). */
+:root {
+  --bg: #eef1f4; --card: #ffffff; --ink: #15202b; --muted: #556373; --line: #d9dfe6; --soft: #f5f7f9;
+  --brand: #0b6b77; --brand-ink: #ffffff; --brand-soft: #e1f1f3;
+  --side: #101922; --side-ink: #c5d0db; --side-muted: #7f8d9c; --side-active: #0b6b77; --side-hover: #1b2733;
+  --pass: #17794a; --pass-bg: #e3f5ec;
+  --fail: #b3261e; --fail-bg: #fbe7e5;
+  --review: #8a5a00; --review-bg: #fff1d6;
+  --recap: #3d4d80; --recap-bg: #e6eaf8;
+  --focus: #1f5fbf;
+  --shadow: 0 1px 2px rgba(16, 25, 34, .06), 0 1px 1px rgba(16, 25, 34, .04);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0d1319; --card: #161f28; --ink: #e6edf3; --muted: #9aa8b8; --line: #263240; --soft: #1b2631;
+    --brand: #4fc3cf; --brand-ink: #062126; --brand-soft: #123138;
+    --side: #0a0f14; --side-ink: #c5d0db; --side-muted: #7f8d9c; --side-active: #11545d; --side-hover: #16202a;
+    --pass: #5fd49a; --pass-bg: #123326;
+    --fail: #ff8f86; --fail-bg: #3b1a18;
+    --review: #f2c15b; --review-bg: #3a2d10;
+    --recap: #aebcf5; --recap-bg: #1f2745;
+    --focus: #8bb8ff;
+    --shadow: none;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0d1319; --card: #161f28; --ink: #e6edf3; --muted: #9aa8b8; --line: #263240; --soft: #1b2631;
+  --brand: #4fc3cf; --brand-ink: #062126; --brand-soft: #123138;
+  --side: #0a0f14; --side-ink: #c5d0db; --side-muted: #7f8d9c; --side-active: #11545d; --side-hover: #16202a;
+  --pass: #5fd49a; --pass-bg: #123326;
+  --fail: #ff8f86; --fail-bg: #3b1a18;
+  --review: #f2c15b; --review-bg: #3a2d10;
+  --recap: #aebcf5; --recap-bg: #1f2745;
+  --focus: #8bb8ff;
+  --shadow: none;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif; }
+h1, h2, h3 { line-height: 1.25; margin: 0 0 .5rem; }
+h1 { font-size: 1.35rem; } h2 { font-size: 1.08rem; } h3 { font-size: .98rem; }
+a { color: var(--brand); }
+button, input, select, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+svg.ic { width: 18px; height: 18px; flex: none; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vertical-align: -3px; }
+
+/* ---------- shell: sidebar + top bar ---------- */
+.layout { display: grid; grid-template-columns: 236px minmax(0, 1fr); min-height: 100vh; background: linear-gradient(to right, var(--side) 236px, transparent 236px); }
+aside.side { background: var(--side); color: var(--side-ink); position: sticky; top: 0; height: 100vh; overflow-y: auto; padding: 14px 10px 20px; }
+.brand { display: flex; align-items: center; gap: 10px; padding: 6px 10px 14px; color: #fff; text-decoration: none; }
+.brand .mark { width: 34px; height: 34px; border-radius: 9px; background: linear-gradient(135deg, #0b6b77, #19a3b1); display: grid; place-items: center; }
+.brand .mark svg.ic { width: 20px; height: 20px; color: #fff; }
+.brand b { display: block; font-size: 1.02rem; letter-spacing: .2px; }
+.brand small { display: block; color: var(--side-muted); font-size: .72rem; }
+nav.side-nav h4 { font-size: .68rem; letter-spacing: .12em; text-transform: uppercase; color: var(--side-muted); margin: 16px 10px 6px; font-weight: 700; }
+nav.side-nav a { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; color: var(--side-ink); text-decoration: none; font-weight: 500; margin: 1px 0; }
+nav.side-nav a:hover { background: var(--side-hover); color: #fff; }
+nav.side-nav a[aria-current="page"] { background: var(--side-active); color: #fff; }
+nav.side-nav a .count { margin-left: auto; background: #b3261e; color: #fff; border-radius: 999px; font-size: .72rem; padding: 0 7px; font-weight: 700; }
+.side-foot { margin: 18px 10px 0; padding-top: 12px; border-top: 1px solid #22303d; color: var(--side-muted); font-size: .78rem; }
+.topbar { position: sticky; top: 0; z-index: 6; display: flex; align-items: center; gap: 10px; padding: 10px 24px; background: var(--card); border-bottom: 1px solid var(--line); }
+.topbar .page-title { font-weight: 700; font-size: 1.02rem; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.topbar .who { color: var(--muted); font-size: .88rem; display: inline-flex; align-items: center; gap: 6px; }
+.role-chip { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; padding: 2px 8px; border-radius: 999px; background: var(--brand-soft); color: var(--brand); }
+.iconbtn { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: var(--card); padding: 6px 10px; border-radius: 8px; cursor: pointer; font-weight: 600; color: var(--ink); text-decoration: none; font-size: .88rem; }
+.iconbtn:hover { border-color: var(--brand); }
+.menu-btn { display: none; }
+.scrim { display: none; }
+main { padding: 22px 24px 56px; }
+.wrap { max-width: 1240px; margin: 0 auto; }
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; background: none; }
+  aside.side { position: fixed; left: 0; top: 0; z-index: 20; width: 260px; transform: translateX(-100%); transition: transform .18s ease; }
+  .layout.nav-open aside.side { transform: none; }
+  .layout.nav-open .scrim { display: block; position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 15; }
+  .menu-btn { display: inline-flex; }
+  .topbar { padding: 8px 12px; }
+  .topbar .who .name { display: none; }
+  main { padding: 14px 12px 40px; }
+}
+@media (prefers-reduced-motion: reduce) { aside.side { transition: none; } }
+
+/* ---------- building blocks ---------- */
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin-bottom: 16px; box-shadow: var(--shadow); }
+.card > h1:first-child, .card > h2:first-child { margin-top: 0; }
+.card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+.card-head h1, .card-head h2 { margin: 0; }
+.grid { display: grid; gap: 16px; }
+.cols-2 { grid-template-columns: 1fr 1fr; }
+.cols-3 { grid-template-columns: repeat(3, 1fr); }
+.cols-4 { grid-template-columns: repeat(4, 1fr); }
+.split { display: grid; gap: 16px; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
+.grid > *, .split > * { min-width: 0; }
+dd, li, p, td { overflow-wrap: anywhere; }
+@media (max-width: 1100px) { .cols-4 { grid-template-columns: 1fr 1fr; } .cols-3 { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 860px) { .cols-2, .split { grid-template-columns: 1fr; } .detail > :last-child { order: -1; } }
+@media (max-width: 520px) { .cols-4, .cols-3 { grid-template-columns: 1fr 1fr; } }
+label { display: block; font-weight: 600; margin: 10px 0 4px; font-size: .88rem; }
+input[type=text], input[type=password], input[type=date], input[type=number], select, textarea {
+  width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); min-height: 38px;
+}
+input[type=file] { max-width: 100%; }
+textarea { min-height: 70px; resize: vertical; }
+.btn { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: var(--card); padding: 8px 14px; border-radius: 8px; cursor: pointer; font-weight: 600; text-decoration: none; color: var(--ink); min-height: 38px; }
+.btn:hover { border-color: var(--brand); }
+.btn.primary { background: var(--brand); color: var(--brand-ink); border-color: var(--brand); }
+.btn.danger { color: var(--fail); }
+.btn[disabled] { opacity: .5; cursor: not-allowed; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.row.end { justify-content: flex-end; }
+.muted { color: var(--muted); }
+.small { font-size: .85rem; }
+
+/* status badges: always an icon AND a word, never colour alone (NFR3) */
+.badge { display: inline-flex; align-items: center; gap: 5px; padding: 2px 10px 2px 8px; border-radius: 999px; font-weight: 700; font-size: .8rem; border: 1px solid currentColor; white-space: nowrap; letter-spacing: .02em; }
+.badge svg.ic { width: 14px; height: 14px; stroke-width: 2.6; }
+.badge.PASS { color: var(--pass); background: var(--pass-bg); }
+.badge.FAIL { color: var(--fail); background: var(--fail-bg); }
+.badge.REVIEW { color: var(--review); background: var(--review-bg); }
+.badge.RECAPTURE { color: var(--recap); background: var(--recap-bg); }
+.badge.plain { color: var(--muted); background: transparent; font-weight: 600; }
+.verdict { border-radius: 12px; padding: 16px 18px; border: 2px solid currentColor; }
+.verdict.rich { display: grid; grid-template-columns: auto 1fr auto; gap: 4px 14px; align-items: center; }
+.verdict .vicon { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; border: 2px solid currentColor; grid-row: span 2; }
+.verdict .vicon svg.ic { width: 26px; height: 26px; stroke-width: 2.6; }
+.verdict.PASS { color: var(--pass); background: var(--pass-bg); }
+.verdict.FAIL { color: var(--fail); background: var(--fail-bg); }
+.verdict.REVIEW { color: var(--review); background: var(--review-bg); }
+.verdict.RECAPTURE { color: var(--recap); background: var(--recap-bg); }
+.verdict .word { font-size: 1.7rem; font-weight: 800; letter-spacing: .5px; line-height: 1.1; }
+.verdict .why { color: var(--ink); margin-top: 4px; }
+.verdict.rich .why { grid-column: 2 / 4; margin-top: 0; }
+.verdict .score { text-align: right; color: var(--ink); grid-row: 1; grid-column: 3; }
+.verdict .score b { display: block; font-size: 1.5rem; line-height: 1; }
+.verdict .score span { font-size: .72rem; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: .74rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); background: var(--soft); }
+tr.click { cursor: pointer; } tr.click:hover { background: var(--soft); }
+.tablewrap { overflow-x: auto; border-radius: 8px; }
+.tablewrap table { min-width: 560px; }
+.row > select, .row > input[type=text] { width: auto; min-width: 170px; flex: 0 1 auto; }
+.photo { width: 100%; max-height: 440px; object-fit: contain; background: #0b0f1422; border-radius: 8px; display: block; }
+video.cam { width: 100%; max-height: 60vh; background: #000; border-radius: 10px; display: block; }
+.drop { border: 2px dashed var(--line); border-radius: 14px; padding: 40px 20px; text-align: center; color: var(--muted); cursor: pointer; background: var(--soft); transition: border-color .15s, background .15s; }
+.drop .big { width: 54px; height: 54px; margin: 0 auto 10px; border-radius: 50%; display: grid; place-items: center; background: var(--brand-soft); color: var(--brand); }
+.drop .big svg.ic { width: 28px; height: 28px; }
+.drop strong { color: var(--ink); font-size: 1.05rem; }
+.drop:hover, .drop.over { border-color: var(--brand); background: var(--brand-soft); }
+.drop.busy { opacity: .55; pointer-events: none; }
+.msg { padding: 10px 12px; border-radius: 8px; margin: 10px 0; display: flex; gap: 8px; align-items: flex-start; }
+.msg.err { background: var(--fail-bg); color: var(--fail); }
+.msg.ok { background: var(--pass-bg); color: var(--pass); }
+.msg.info { background: var(--recap-bg); color: var(--recap); }
+.working { display: flex; align-items: center; gap: 14px; padding: 18px; border-radius: 12px; background: var(--card); border: 1px solid var(--line); margin: 10px 0; }
+.spinner { width: 28px; height: 28px; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--brand); animation: spin .9s linear infinite; flex: none; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 3s; } }
+.bar { height: 10px; border-radius: 6px; background: var(--line); overflow: hidden; }
+.bar > span { display: block; height: 100%; background: var(--brand); transition: width .3s; }
+.stat { text-align: left; }
+.stat .n { font-size: 1.9rem; font-weight: 800; line-height: 1.15; }
+.tile { display: block; text-decoration: none; color: var(--ink); border-left: 4px solid var(--line); }
+.tile:hover { border-color: var(--brand); }
+.tile.PASS { border-left-color: var(--pass); } .tile.FAIL { border-left-color: var(--fail); }
+.tile.REVIEW { border-left-color: var(--review); } .tile.RECAPTURE { border-left-color: var(--recap); }
+.tile .label { display: flex; align-items: center; gap: 8px; color: var(--muted); font-weight: 600; font-size: .88rem; }
+.kv { display: grid; grid-template-columns: max-content 1fr; gap: 5px 14px; margin: 0; }
+.kv dt { color: var(--muted); } .kv dd { margin: 0; }
+.checks li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); list-style: none; }
+.checks li:last-child { border-bottom: 0; }
+.checks { margin: 0; padding: 0; }
+.st { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; font-size: .88rem; }
+.st svg.ic { width: 16px; height: 16px; }
+.st.OK { color: var(--pass); } .st.FAIL { color: var(--fail); } .st.REVIEW { color: var(--review); } .st.RECAPTURE { color: var(--recap); } .st.SKIPPED { color: var(--muted); font-weight: 500; }
+.login-wrap { min-height: 100vh; display: grid; place-items: center; padding: 20px; background: radial-gradient(1200px 600px at 10% -10%, #0b6b7733, transparent), var(--bg); }
+.login { width: 100%; max-width: 400px; }
+.login .brand { color: var(--ink); padding: 0 0 6px; }
+.login .brand small { color: var(--muted); font-size: .85rem; }
+.chk { display: inline-flex; align-items: center; gap: 6px; font-weight: 500; margin: 4px 12px 4px 0; }
+.chk input { width: auto; }
+.sr { position: absolute; left: -9999px; }
+.thumb { width: 64px; height: 64px; object-fit: cover; border-radius: 8px; background: #0003; flex: none; }
+.crop { max-width: 140px; max-height: 54px; object-fit: contain; border-radius: 4px; border: 1px solid var(--line); background: #0001; display: block; }
+.cropgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; margin-top: 8px; }
+.cropcard { border: 1px solid var(--line); border-radius: 8px; padding: 6px; text-align: center; }
+.cropcard img { width: 100%; height: 80px; object-fit: contain; background: #0002; border-radius: 4px; }
+.camwrap { position: relative; }
+.guide { position: absolute; inset: 10% 8%; border: 3px dashed rgba(255,255,255,.75); border-radius: 14px; pointer-events: none; box-shadow: 0 0 0 1px rgba(0,0,0,.35); }
+.alertlist { margin: 4px 0 12px; padding-left: 20px; }
+.alertlist li { margin: 3px 0; }
+.bell { position: relative; }
+.bell .bell-count { min-width: 18px; text-align: center; }
+.bell.alert { border-color: var(--fail); background: var(--fail-bg); color: var(--fail); }
+.banner { padding: 12px 14px; border-radius: 10px; border: 2px solid var(--review); background: var(--review-bg); color: var(--ink); margin-bottom: 12px; }
+.empty { text-align: center; padding: 26px 12px; color: var(--muted); }
+.empty svg.ic { width: 34px; height: 34px; color: var(--brand); margin-bottom: 6px; }
+.empty p { margin: 4px 0; }
+.qcard { display: flex; gap: 14px; align-items: flex-start; padding: 12px; border: 1px solid var(--line); border-radius: 10px; margin-bottom: 10px; cursor: pointer; background: var(--card); }
+.qcard:hover, .qcard:focus-visible { border-color: var(--brand); }
+.qcard .rank { font-weight: 800; color: var(--muted); min-width: 26px; }
+.qcard ul { margin: 6px 0 0; padding-left: 18px; }
+.chart { width: 100%; height: auto; display: block; }
+.chart text { fill: var(--ink); font-size: 12px; font-family: inherit; }
+.chart .axis { stroke: var(--line); }
+.list-plain { list-style: none; margin: 0; padding: 0; }
+.list-plain li { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.list-plain li:last-child { border-bottom: 0; }
+.list-plain a { text-decoration: none; color: var(--ink); }
+details.card > summary { cursor: pointer; font-weight: 600; }
+.box-toolbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 10px 0; }
+.box-stage { overflow: auto; max-height: 70vh; border: 1px solid var(--line); border-radius: 10px; background: #0b0f1422; padding: 8px; text-align: center; }
+.box-canvas { display: inline-block; cursor: crosshair; touch-action: none; border-radius: 6px; max-width: none; }
+.btn.active { border-color: var(--brand); background: var(--brand-soft); color: var(--brand); font-weight: 700; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+"use strict";
+
+// ---------------------------------------------------------------- helpers
+const $app = document.getElementById("app");
+const store = {
+  get(k) { try { return sessionStorage.getItem(k) || ""; } catch (e) { return ""; } },
+  set(k, v) { try { sessionStorage.setItem(k, v); } catch (e) { /* storage blocked: the login lasts for this page only */ } },
+  del(k) { try { sessionStorage.removeItem(k); } catch (e) { /* ignore */ } },
+};
+const state = { token: store.get("pv_token"), user: store.get("pv_user"), role: store.get("pv_role"), cleanup: null };
+
+// Builds the page from DOM nodes and plain text, so nothing from the server is ever read as markup.
+function el(tag, attrs, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v === null || v === undefined || v === false) continue;
+    if (k === "class") n.className = v;
+    else if (k === "text") n.textContent = v;
+    else if (k === "value") n.value = v;
+    else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+    else if (v === true) n.setAttribute(k, "");
+    else n.setAttribute(k, v);
+  }
+  for (const kid of kids.flat(Infinity)) {
+    if (kid === null || kid === undefined || kid === false) continue;
+    n.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  }
+  return n;
+}
+const clear = (n) => { while (n.firstChild) n.removeChild(n.firstChild); return n; };
+const fmtTime = (iso) => (iso ? new Date(iso).toLocaleString() : "");
+const pct = (x) => (x * 100).toFixed(1) + "%";
+
+const OUTCOME_WORD = { PASS: "PASS", FAIL: "FAIL", REVIEW: "NEEDS REVIEW", RECAPTURE: "RETAKE PHOTO" };
+
+// Small line icons, drawn with DOM calls (no markup strings). Every icon is decorative: the word next to it carries the meaning.
+const ICONS = {
+  home: ["M3 11l9-7 9 7", "M5 10v10h14V10", "M10 20v-6h4v6"],
+  scan: ["M4 8V5a1 1 0 0 1 1-1h3", "M16 4h3a1 1 0 0 1 1 1v3", "M20 16v3a1 1 0 0 1-1 1h-3", "M8 20H5a1 1 0 0 1-1-1v-3", "M7 12h10"],
+  camera: ["M4 8h3l2-3h6l2 3h3v11H4z", "M12 17a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z"],
+  layers: ["M12 3l9 5-9 5-9-5z", "M3 13l9 5 9-5", "M3 17.5l9 5 9-5"],
+  boxin: ["M3 8l9-5 9 5v8l-9 5-9-5z", "M3 8l9 5 9-5", "M12 13v8"],
+  boxes: ["M3 13h8v8H3z", "M13 13h8v8h-8z", "M8 3h8v8H8z"],
+  clipboard: ["M9 4h6v3H9z", "M7 5H5v16h14V5h-2", "M9 14l2 2 4-4"],
+  bell: ["M6 16V11a6 6 0 0 1 12 0v5l2 2H4z", "M10 20a2 2 0 0 0 4 0"],
+  eye: ["M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z", "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"],
+  clock: ["M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z", "M12 7v5l3 2"],
+  chart: ["M4 20V4", "M4 20h16", "M8 16v-5", "M12 16V8", "M16 16v-8"],
+  tag: ["M3 12V4h8l10 10-8 8z", "M7.5 8.5h.01"],
+  users: ["M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z", "M2 21a7 7 0 0 1 14 0", "M16 3.5a4 4 0 0 1 0 7.5", "M22 21a7 7 0 0 0-4.5-6.5"],
+  check: ["M5 12.5l4.5 4.5L19 7"],
+  x: ["M6 6l12 12", "M18 6L6 18"],
+  question: ["M9.2 9a3 3 0 0 1 5.6 1.2c0 2-2.8 2.4-2.8 4.3", "M12 18h.01"],
+  retake: ["M4 8h3l2-3h6l2 3h3v11H4z", "M9 13a3 3 0 1 0 1-2.2", "M9 9.5v1.8h1.8"],
+  dash: ["M6 12h12"],
+  menu: ["M4 6h16", "M4 12h16", "M4 18h16"],
+  sun: ["M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10z", "M12 1v2", "M12 21v2", "M4.2 4.2l1.4 1.4", "M18.4 18.4l1.4 1.4", "M1 12h2", "M21 12h2", "M4.2 19.8l1.4-1.4", "M18.4 5.6l1.4-1.4"],
+  moon: ["M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"],
+  logout: ["M15 4h4v16h-4", "M10 17l5-5-5-5", "M15 12H3"],
+  download: ["M12 4v11", "M7 10l5 5 5-5", "M5 20h14"],
+  upload: ["M12 20V9", "M7 14l5-5 5 5", "M5 4h14"],
+  file: ["M6 3h8l4 4v14H6z", "M14 3v4h4"],
+  inbox: ["M3 13l3-8h12l3 8", "M3 13v6h18v-6", "M3 13h5l1 2h6l1-2h5"],
+  alert: ["M12 3l10 18H2z", "M12 10v4", "M12 17h.01"],
+};
+const SVGNS = "http://www.w3.org/2000/svg";
+function icon(name, cls) {
+  const svg = document.createElementNS(SVGNS, "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("class", "ic" + (cls ? " " + cls : ""));
+  svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("focusable", "false");
+  for (const d of ICONS[name] || []) {
+    const p = document.createElementNS(SVGNS, "path");
+    p.setAttribute("d", d);
+    svg.append(p);
+  }
+  return svg;
+}
+const OUTCOME_ICON = { PASS: "check", FAIL: "x", REVIEW: "question", RECAPTURE: "retake" };
+const STATUS_ICON = { OK: "check", FAIL: "x", REVIEW: "question", RECAPTURE: "retake", SKIPPED: "dash" };
+
+// Light / dark switch. The choice is remembered in this browser when storage is allowed.
+const themeStore = {
+  get() { try { return localStorage.getItem("pv_theme") || ""; } catch (e) { return ""; } },
+  set(v) { try { localStorage.setItem("pv_theme", v); } catch (e) { /* storage blocked: lasts for this page */ } },
+};
+function applyTheme(t) {
+  if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t);
+  else document.documentElement.removeAttribute("data-theme");
+}
+function currentTheme() {
+  const t = document.documentElement.getAttribute("data-theme");
+  if (t) return t;
+  return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+}
+applyTheme(themeStore.get());
+function themeButton() {
+  const b = el("button", { class: "iconbtn", type: "button", id: "theme-toggle" });
+  const draw = () => {
+    clear(b);
+    const dark = currentTheme() === "dark";
+    b.append(icon(dark ? "sun" : "moon"), el("span", { class: "sr", text: dark ? "Switch to light mode" : "Switch to dark mode" }));
+    b.setAttribute("aria-label", dark ? "Switch to light mode" : "Switch to dark mode");
+    b.title = dark ? "Light mode" : "Dark mode";
+  };
+  b.addEventListener("click", () => { const next = currentTheme() === "dark" ? "light" : "dark"; applyTheme(next); themeStore.set(next); draw(); });
+  draw();
+  return b;
+}
+
+// A friendly "nothing here yet" block that says what to do next.
+function empty(iconName, title, hint, link) {
+  return el("div", { class: "empty" }, icon(iconName || "inbox"), el("p", {}, el("strong", { text: title })),
+    hint ? el("p", { class: "small", text: hint }) : null,
+    link ? el("p", {}, el("a", { class: "btn", href: link[0], text: link[1] })) : null);
+}
+function working(text) {
+  return el("div", { class: "working", role: "status", "aria-live": "polite" }, el("div", { class: "spinner", "aria-hidden": "true" }),
+    el("div", {}, el("strong", { text: text }), el("div", { class: "small muted", text: "This usually takes about 15 seconds on a laptop (the very first photo after start can take up to a minute while the models load). Please do not click again." })));
+}
+const CHECK_NAME = { quality: "Photo quality", damage: "Damage", text: "Label text", barcode: "Barcode", anomaly: "Unusual look", label_geometry: "Label position" };
+const STATUS_WORD = { OK: "OK", FAIL: "Fail", REVIEW: "Review", RECAPTURE: "Retake", SKIPPED: "Not evaluated" };
+
+function badge(outcome) {
+  return el("span", { class: "badge " + outcome }, OUTCOME_ICON[outcome] ? icon(OUTCOME_ICON[outcome]) : null, OUTCOME_WORD[outcome] || outcome);
+}
+
+async function api(path, opts = {}) {
+  const headers = Object.assign({}, opts.headers || {});
+  if (state.token) headers.Authorization = "Bearer " + state.token;
+  const { timeoutMs, ...fetchOpts } = opts;
+  let ctrl = null, timer = null;
+  if (timeoutMs && !fetchOpts.signal && typeof AbortController !== "undefined") {
+    ctrl = new AbortController();
+    fetchOpts.signal = ctrl.signal;
+    timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  }
+  let res;
+  try {
+    res = await fetch(path, Object.assign({}, fetchOpts, { headers }));
+  } catch (err) {
+    if (err && err.name === "AbortError") {
+      throw new Error("Request timed out after " + Math.round((timeoutMs || 0) / 1000) + " seconds. Check the server terminal and try again.");
+    }
+    throw err;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+  if (res.status === 401 && state.token) { logout(); throw new Error("Your login ended. Please log in again."); }
+  if (!res.ok) {
+    let detail = res.statusText, code = "";
+    try {
+      const j = await res.json();
+      code = typeof j.code === "string" ? j.code : "";
+      if (typeof j.detail === "string") {
+        detail = j.detail;
+      } else if (Array.isArray(j.detail)) {
+        detail = j.detail.map((d) => {
+          if (d && typeof d === "object") {
+            const loc = Array.isArray(d.loc) ? d.loc.filter((p) => p !== "body").join(".") : "";
+            return (loc ? loc + ": " : "") + (d.msg || JSON.stringify(d));
+          }
+          return String(d);
+        }).join("; ");
+      } else if (j.detail !== undefined) {
+        detail = JSON.stringify(j.detail);
+      }
+    } catch (e) { /* the error body was not JSON */ }
+    const err = new Error(detail);
+    err.code = code;
+    throw err;
+  }
+  return res;
+}
+const getJson = async (path) => (await api(path)).json();
+async function sendJson(path, method, body, timeoutMs) {
+  return (await api(path, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), timeoutMs })).json();
+}
+
+async function fetchBlobUrl(path) { return URL.createObjectURL(await (await api(path)).blob()); }
+async function loadImage(img, path) {
+  try { img.src = await fetchBlobUrl(path); } catch (e) { img.alt = "Photo not available"; }
+}
+async function download(path, filename) {
+  const url = await fetchBlobUrl(path);
+  const a = el("a", { href: url, download: filename });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+async function openInNewTab(path) {
+  const url = await fetchBlobUrl(path);
+  window.open(url, "_blank", "noopener");
+}
+function showError(host, err) {
+  host.querySelectorAll(".msg.err").forEach((n) => n.remove());
+  host.prepend(el("div", { class: "msg err", role: "alert", text: err.message || String(err) }));
+}
+
+function logout() {
+  state.token = state.user = state.role = "";
+  ["pv_token", "pv_user", "pv_role"].forEach(store.del);
+  route();
+}
+
+let reminderTimer = null;
+function maybeNotifyReminders(data) {
+  if (!data || !data.open_count) return;
+  if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
+  const todayKey = new Date().toISOString().slice(0, 10);
+  if (store.get("pv_notified_day") === todayKey) return;
+  store.set("pv_notified_day", todayKey);
+  try {
+    new Notification("PackVision AI expiry reminders", {
+      body: data.open_count + " sellable pack(s) expire soon or are expired.",
+    });
+  } catch (e) { /* browser blocked notification */ }
+}
+
+async function refreshBellBadge() {
+  const bell = document.getElementById("nav-bell");
+  if (!bell || !state.token) return;
+  try {
+    const r = await getJson("/api/reminders");
+    const countNode = bell.querySelector(".bell-count");
+    if (countNode) countNode.textContent = String(r.open_count || 0);
+    bell.classList.toggle("alert", (r.open_count || 0) > 0);
+    bell.setAttribute("aria-label", "Expiry reminders: " + (r.open_count || 0) + " open");
+    const side = document.getElementById("nav-rem-count");
+    if (side) { side.textContent = String(r.open_count || 0); side.hidden = !(r.open_count > 0); }
+    maybeNotifyReminders(r);
+    return r;
+  } catch (e) { return null; }
+}
+
+// ---------------------------------------------------------------- shell
+const NAV_GROUPS = [
+  ["Overview", [["#/home", "Dashboard", "home"]]],
+  ["Inspect", [["#/inspect", "Inspect", "scan"], ["#/camera", "Live camera", "camera"], ["#/batch", "Batch", "layers"]]],
+  ["Stock", [["#/scantostock", "Scan to Stock", "scan"], ["#/stockin", "Stock in", "boxin"], ["#/inventory", "Inventory", "boxes"], ["#/stockcheck", "Stock check", "clipboard"], ["#/reminders", "Reminders", "bell"]]],
+  ["Quality", [["#/review", "Review queue", "eye"], ["#/history", "History", "clock"], ["#/analytics", "Analytics", "chart"]]],
+  ["Settings", [["#/products", "Products", "tag"], ["#/users", "Users", "users", "supervisor"]]],
+];
+const PAGE_TITLE = Object.fromEntries(NAV_GROUPS.flatMap(([, items]) => items.map(([h, t]) => [h, t])));
+
+function shell(active, content) {
+  const layout = el("div", { class: "layout" });
+  const closeNav = () => layout.classList.remove("nav-open");
+  const nav = el("nav", { class: "side-nav", "aria-label": "Main" },
+    NAV_GROUPS.map(([group, items]) => {
+      const visible = items.filter((it) => !it[3] || state.role === it[3]);
+      if (!visible.length) return null;
+      return [el("h4", { text: group }), visible.map(([href, label, ic]) => el("a", { href, "aria-current": active === href ? "page" : null, onclick: closeNav },
+        icon(ic), el("span", { text: label }), href === "#/reminders" ? el("span", { class: "count", id: "nav-rem-count", hidden: true, text: "0" }) : null))];
+    }));
+  const aside = el("aside", { class: "side", id: "sidebar" },
+    el("a", { class: "brand", href: "#/home" }, el("span", { class: "mark" }, icon("scan")),
+      el("span", {}, el("b", { text: "PackVision AI" }), el("small", { text: "Packaging inspection" }))),
+    nav,
+    el("div", { class: "side-foot", text: "Software-only inspection. Doubt never becomes PASS." }));
+  const bell = el("a", { href: "#/reminders", id: "nav-bell", class: "iconbtn bell", "aria-label": "Expiry reminders" },
+    icon("bell"), el("span", { class: "bell-count", text: "0" }));
+  setTimeout(refreshBellBadge, 0);
+  if (!reminderTimer) reminderTimer = setInterval(refreshBellBadge, 86400000);
+  const menuBtn = el("button", { class: "iconbtn menu-btn", type: "button", "aria-label": "Open menu", "aria-controls": "sidebar",
+    onclick: () => layout.classList.toggle("nav-open") }, icon("menu"));
+  const title = PAGE_TITLE[active] || (active === "" ? "Inspection record" : "PackVision AI");
+  layout.append(aside, el("div", { class: "scrim", onclick: closeNav }),
+    el("div", {},
+      el("header", { class: "topbar" },
+        menuBtn, el("span", { class: "page-title", text: title }), bell, themeButton(),
+        el("span", { class: "who" }, el("span", { class: "name", text: state.user }), el("span", { class: "role-chip", text: state.role })),
+        el("button", { class: "iconbtn", type: "button", onclick: logout, "aria-label": "Log out", title: "Log out" }, icon("logout"), el("span", { class: "sr", text: "Log out" }))),
+      el("main", {}, el("div", { class: "wrap" }, content))));
+  return layout;
+}
+
+// ---------------------------------------------------------------- login
+function renderLogin() {
+  const err = el("div");
+  const user = el("input", { type: "text", id: "u", autocomplete: "username", required: true });
+  const pass = el("input", { type: "password", id: "p", autocomplete: "current-password", required: true });
+  const form = el("form", {
+    onsubmit: async (ev) => {
+      ev.preventDefault();
+      clear(err);
+      try {
+        const body = new URLSearchParams({ username: user.value.trim(), password: pass.value });
+        const res = await api("/api/auth/login", { method: "POST", body });
+        const j = await res.json();
+        state.token = j.access_token; state.role = j.role; state.user = user.value.trim();
+        store.set("pv_token", state.token); store.set("pv_user", state.user); store.set("pv_role", state.role);
+        location.hash = "#/home"; route();
+      } catch (e) { err.append(el("div", { class: "msg err", role: "alert", text: e.message })); }
+    },
+  },
+    el("label", { for: "u", text: "Username" }), user,
+    el("label", { for: "p", text: "Password" }), pass,
+    el("div", { class: "row", style: "margin-top:16px" }, el("button", { class: "btn primary", type: "submit", style: "width:100%;justify-content:center", text: "Log in" })));
+  clear($app).append(el("div", { class: "login-wrap" }, el("div", { class: "login" },
+    el("div", { class: "card", style: "padding:24px" },
+      el("div", { class: "brand" }, el("span", { class: "mark" }, icon("scan")),
+        el("span", {}, el("h1", { style: "margin:0;font-size:1.3rem", text: "PackVision AI" }), el("small", { text: "Software-only packaging inspection" }))),
+      el("p", { class: "muted small", style: "margin:12px 0 4px", text: "Log in to inspect packs, manage stock and review doubtful results." }), err, form),
+    el("p", { class: "small muted", style: "text-align:center", text: "PASS / FAIL / REVIEW / RETAKE - every decision comes with its reasons." }))));
+}
+
+// ---------------------------------------------------------------- shared: result + detail
+function reasonsList(decision) {
+  if (!decision.reasons.length) return el("p", { class: "muted", text: "No problems found by the checks that ran." });
+  return el("ul", {}, decision.reasons.map((r) => el("li", {}, el("strong", { text: (CHECK_NAME[r.check] || r.check) + ": " }), r.message)));
+}
+
+function checksList(decision) {
+  return el("ul", { class: "checks" }, decision.checks.map((c) => {
+    const label = (c.check === "anomaly" && c.status === "SKIPPED")
+      ? "Experiment, not used in decisions"
+      : (STATUS_WORD[c.status] || c.status);
+    return el("li", {}, el("span", { text: CHECK_NAME[c.check] || c.check }),
+      el("span", { class: "st " + c.status }, icon(STATUS_ICON[c.status] || "dash"), label));
+  }));
+}
+
+function evidencePanel(ev, insp) {
+  const rows = [];
+  rows.push(["Damage model score", ev.damage_score === null || ev.damage_score === undefined ? "not run" : ev.damage_score.toFixed(3) + "  (0 = looks fine, 1 = looks damaged)"]);
+  rows.push(["Anomaly score (FR8)", ev.anomaly_score === null || ev.anomaly_score === undefined ? "experiment, not used in decisions (PatchCore AUROC 0.697 on capsules)" : ev.anomaly_score.toFixed(3) + "  (REVIEW only)"]);
+  rows.push(["Photo sharpness / brightness", ev.quality.blur_score.toFixed(0) + " / " + ev.quality.brightness.toFixed(0)]);
+  rows.push(["Barcode", ev.barcode ? (ev.barcode.decoded ? ev.barcode.value + (ev.barcode.symbology ? " (" + ev.barcode.symbology + ")" : "") : "not read") : "not run"]);
+  const regionKinds = [...new Set((ev.regions || []).map((r) => r.kind))];
+  rows.push(["Regions located (FR4)", regionKinds.length ? regionKinds.join(", ") : "none recorded"]);
+  const versions = (insp && insp.model_versions) || ev.model_versions || {};
+  const vList = Object.entries(versions);
+  rows.push(["Models used", vList.length ? vList.map(([k, v]) => k + ": " + v).join(" | ") : "not recorded"]);
+  const dl = el("dl", { class: "kv" }, rows.map(([k, v]) => [el("dt", { text: k }), el("dd", { text: v })]));
+  const out = el("div", {}, dl);
+  if (ev.detections.length) {
+    out.append(el("h3", { style: "margin-top:12px", text: "Detector boxes (advisory)" }),
+      el("ul", {}, ev.detections.map((d) => el("li", { text: d.label + "  " + d.confidence.toFixed(2) }))));
+  }
+  const crops = (insp && insp.crops) || [];
+  const labelRows = [["expiry_date", "Expiry date"], ["mfg_date", "Mfg date"], ["batch", "Batch"], ["mrp", "MRP"]].map(([key, title]) => {
+    const hits = (ev.ocr || []).filter((o) => o.field === key);
+    if (!hits.length) {
+      return el("tr", {}, el("td", { text: title }), el("td", { class: "muted", text: "not found" }), el("td", { class: "small muted", text: "" }));
+    }
+    const sorted = hits.slice().sort((a, b) => b.confidence - a.confidence);
+    const fieldCrops = crops.filter((c) => c.kind === "ocr" && c.field === key);
+    const chosen = fieldCrops.find((c) => c.engine === sorted[0].engine) || fieldCrops[0];
+    let cropCell;
+    if (chosen && chosen.url) {
+      const cImg = el("img", { class: "crop", alt: title + " crop" });
+      loadImage(cImg, chosen.url);
+      cropCell = el("td", {}, cImg);
+    } else {
+      cropCell = el("td", { class: "small muted", text: "no crop" });
+    }
+    const valNode = el("td", {}, hits.map((o) => el("div", { text: o.engine + ": " + o.text + " (" + o.confidence.toFixed(2) + ")" })));
+    return el("tr", {}, el("td", { text: title }), valNode, cropCell);
+  });
+  out.append(el("h3", { style: "margin-top:12px", text: "Label fields read" }),
+    el("div", { class: "tablewrap" }, el("table", {},
+      el("thead", {}, el("tr", {}, ["Field", "Value read", "Crop from photo"].map((t) => el("th", { text: t })))),
+      el("tbody", {}, labelRows))));
+  const otherCrops = crops.filter((c) => c.kind !== "ocr");
+  if (otherCrops.length) {
+    out.append(el("h3", { style: "margin-top:12px", text: "Detection & region crops" }),
+      el("div", { class: "cropgrid" }, otherCrops.map((c) => {
+        const cImg = el("img", { alt: c.kind + " " + c.label });
+        loadImage(cImg, c.url);
+        return el("div", { class: "cropcard" }, cImg, el("div", { class: "small", text: c.kind + ": " + c.label }));
+      })));
+  }
+  return out;
+}
+
+function feedbackOptions(insp) {
+  const o = insp.outcome, supervisor = state.role === "supervisor";
+  const opts = [];
+  if (o === "REVIEW") {
+    opts.push(["confirm:PASS", "Accept this pack as PASS"], ["confirm:FAIL", "Reject this pack as FAIL"]);
+  } else if (o === "RECAPTURE") {
+    opts.push(["confirm:", "Close this item (I will retake the photo)"]);
+  } else {
+    opts.push(["confirm:", "Confirm the engine was right"]);
+  }
+  if (o === "FAIL" || o === "REVIEW") opts.push(["false_positive:", "Mark as false alarm (pack is actually fine)"]);
+  if (o === "PASS") opts.push(["false_negative:", "Mark as missed defect (pack is actually damaged)"]);
+  opts.push(["ocr_correction:", "Report a wrong text reading (write the correct text in the note)"]);
+  if (supervisor && (o === "PASS" || o === "FAIL")) opts.push(["override:" + (o === "PASS" ? "FAIL" : "PASS"), "Supervisor override to " + (o === "PASS" ? "FAIL" : "PASS") + " (note required)"]);
+  return opts;
+}
+
+function feedbackForm(insp, onDone) {
+  const sel = el("select", { id: "fbkind" }, feedbackOptions(insp).map(([v, t]) => el("option", { value: v, text: t })));
+  const note = el("textarea", { id: "fbnote", maxlength: "2000", placeholder: "Note (needed for overrides and text corrections)" });
+  const box = el("div");
+  const btn = el("button", {
+    class: "btn primary", type: "button", text: "Save my decision",
+    onclick: async () => {
+      btn.disabled = true; box.querySelectorAll(".msg").forEach((n) => n.remove());
+      const [kind, newOutcome] = sel.value.split(":");
+      try {
+        const updated = await sendJson("/api/inspections/" + insp.id + "/feedback", "POST", { kind, new_outcome: newOutcome || null, note: note.value });
+        onDone(updated);
+      } catch (e) { showError(box, e); btn.disabled = false; }
+    },
+  });
+  box.append(el("label", { for: "fbkind", text: "What do you decide?" }), sel, el("label", { for: "fbnote", text: "Note" }), note, el("div", { class: "row", style: "margin-top:10px" }, btn));
+  return box;
+}
+
+function verdictBox(insp) {
+  const score = insp.decision && insp.decision.quality_score;
+  return el("div", { class: "verdict rich " + insp.outcome, role: "status" },
+    el("div", { class: "vicon" }, icon(OUTCOME_ICON[insp.outcome] || "dash")),
+    el("div", { class: "word", text: OUTCOME_WORD[insp.outcome] || insp.outcome }),
+    el("div", { class: "score" }, el("b", { text: score === null || score === undefined ? "-" : String(score) }), el("span", { text: "quality score" })),
+    el("div", { class: "why", text: insp.summary }));
+}
+
+function detailView(insp, onChange) {
+  const img = el("img", { class: "photo", alt: "Photo of the pack, inspection " + insp.id });
+  let showingAnnotated = Boolean(insp.annotated_image_url);
+  if (insp.annotated_image_url) loadImage(img, insp.annotated_image_url);
+  else if (insp.image_url) loadImage(img, insp.image_url);
+  const photoCard = el("div", { class: "card" });
+  if (insp.annotated_image_url || insp.image_url) {
+    photoCard.append(img);
+    if (insp.annotated_image_url && insp.image_url) {
+      const toggle = el("button", {
+        class: "btn", type: "button", style: "margin-top:8px", text: "Show original photo",
+        onclick: () => {
+          showingAnnotated = !showingAnnotated;
+          loadImage(img, showingAnnotated ? insp.annotated_image_url : insp.image_url);
+          toggle.textContent = showingAnnotated ? "Show original photo" : "Show annotated photo";
+        },
+      });
+      photoCard.append(el("div", { class: "row" }, toggle, el("span", { class: "small muted", text: "Boxes: red = damage, blue = region, green = label text" })));
+    }
+  } else {
+    photoCard.append(el("p", { class: "muted", text: "No photo stored." }));
+  }
+  const final = insp.final_outcome ? el("p", {}, "Final decision by a person: ", badge(insp.final_outcome)) : null;
+  const history = insp.feedback.length
+    ? el("ul", {}, insp.feedback.map((f) => el("li", { text: fmtTime(f.created_at) + " - " + f.user + ": " + f.kind.replace("_", " ") + (f.new_outcome ? " -> " + f.new_outcome : "") + (f.note ? " (" + f.note + ")" : "") })))
+    : el("p", { class: "muted", text: "No human actions yet." });
+  return el("div", { class: "grid cols-2 detail" },
+    el("div", {},
+      photoCard,
+      el("div", { class: "card" }, el("h2", { text: "What was measured" }), evidencePanel(insp.evidence, insp))),
+    el("div", {},
+      verdictBox(insp),
+      el("div", { class: "card", style: "margin-top:16px" }, el("h2", { text: "Reasons" }), reasonsList(insp.decision), el("h3", { style: "margin-top:12px", text: "Checks" }), checksList(insp.decision)),
+      el("div", { class: "card" },
+        el("h2", { text: "Inspection #" + insp.id }),
+        el("p", { class: "muted small", text: insp.sku + " - " + fmtTime(insp.created_at) + " - by " + insp.created_by + " - thresholds " + insp.thresholds_version }),
+        final,
+        el("div", { class: "row" },
+          el("button", { class: "btn", type: "button", onclick: (ev) => openInNewTab("/api/inspections/" + insp.id + "/report.pdf").catch((e) => showError(ev.target.closest(".card"), e)) }, icon("file"), "Open PDF report"),
+          el("button", { class: "btn", type: "button", onclick: (ev) => download("/api/inspections/" + insp.id + "/report.pdf", "inspection_" + insp.id + ".pdf").catch((e) => showError(ev.target.closest(".card"), e)) }, icon("download"), "Download PDF"),
+          location.hash.startsWith("#/inspection/") ? null : el("a", { class: "btn", href: "#/inspection/" + insp.id }, icon("eye"), "Open evidence record"))),
+      el("div", { class: "card" }, el("h2", { text: "Human actions" }), history, feedbackForm(insp, onChange))));
+}
+
+// ---------------------------------------------------------------- inspect
+async function productSelect(id) {
+  const products = await getJson("/api/products");
+  const sel = el("select", { id }, products.map((p) => el("option", { value: p.sku, text: p.sku + " - " + p.name })));
+  const last = store.get("pv_sku");
+  if (last && products.some((p) => p.sku === last)) sel.value = last;
+  sel.addEventListener("change", () => store.set("pv_sku", sel.value));
+  return { sel, count: products.length };
+}
+
+async function renderInspect() {
+  const host = el("div");
+  clear($app).append(shell("#/inspect", host));
+  let prod;
+  try { prod = await productSelect("sku"); } catch (e) { return showError(host, e); }
+  const resultHost = el("div");
+  if (!prod.count) {
+    host.append(el("div", { class: "card" }, el("h1", { text: "Inspect a photo" }),
+      empty("tag", "No products exist yet", "Every inspection checks a pack against its product specification.", state.role === "supervisor" ? ["#/products", "Create the first product"] : null),
+      state.role === "supervisor" ? null : el("p", { class: "small muted", style: "text-align:center", text: "Ask a supervisor to create one." })));
+    return;
+  }
+  const fileIn = el("input", { type: "file", accept: "image/jpeg,image/png,image/webp", class: "sr", id: "file", "aria-label": "Photo file" });
+  const drop = el("div", { class: "drop", tabindex: "0", role: "button", "aria-label": "Choose or drop a photo" },
+    el("div", { class: "big" }, icon("upload")),
+    el("strong", { text: "Drop a photo here, or click to choose one" }), el("div", { class: "small", text: "JPEG, PNG or WebP, up to 15 MB. One pack per photo, label and barcode facing the camera." }));
+  let busy = false;
+  async function send(file) {
+    if (!file || busy) return;
+    busy = true; drop.classList.add("busy"); drop.setAttribute("aria-disabled", "true");
+    clear(resultHost).append(working("Inspecting " + file.name + " ..."));
+    try {
+      const fd = new FormData(); fd.append("sku", prod.sel.value); fd.append("file", file);
+      const insp = await (await api("/api/inspections", { method: "POST", body: fd })).json();
+      const show = (i) => clear(resultHost).append(detailView(i, show));
+      show(insp);
+      resultHost.scrollIntoView({ behavior: "smooth", block: "start" });
+    } catch (e) { clear(resultHost); showError(resultHost, e); }
+    busy = false; drop.classList.remove("busy"); drop.removeAttribute("aria-disabled");
+  }
+  fileIn.addEventListener("change", () => {
+    const chosen = fileIn.files[0];
+    fileIn.value = ""; // so choosing the very same photo again still counts as a new choice
+    send(chosen);
+  });
+  drop.addEventListener("click", () => fileIn.click());
+  drop.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fileIn.click(); } });
+  ["dragenter", "dragover"].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.add("over"); }));
+  ["dragleave", "drop"].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.remove("over"); }));
+  drop.addEventListener("drop", (e) => send(e.dataTransfer.files[0]));
+  host.append(el("div", { class: "card" },
+    el("div", { class: "card-head" }, el("h1", { text: "Inspect a photo" }),
+      el("span", { class: "row small muted" }, el("a", { href: "#/camera", text: "Live camera" }), " | ", el("a", { href: "#/batch", text: "Many photos at once" }))),
+    el("div", { class: "grid cols-2", style: "align-items:end" }, el("div", {}, el("label", { for: "sku", text: "Product (its specification is used for the checks)" }), prod.sel), el("div")),
+    el("div", { style: "margin-top:14px" }, drop, fileIn)), resultHost);
+}
+
+// ---------------------------------------------------------------- batch / video intake
+async function renderBatch() {
+  const host = el("div");
+  clear($app).append(shell("#/batch", host));
+  let prod;
+  try { prod = await productSelect("sku"); } catch (e) { return showError(host, e); }
+  if (!prod.count) { host.append(el("div", { class: "card" }, empty("tag", "Create a product first", "A batch is checked against one product's specification.", ["#/products", "Open Products"]))); return; }
+
+  const filesIn = el("input", {
+    type: "file",
+    multiple: true,
+    accept: "image/jpeg,image/png,image/webp,video/mp4,video/avi,video/quicktime,video/x-matroska,video/webm,.mp4,.avi,.mov,.mkv,.webm",
+    id: "batch-files",
+  });
+  const fpsIn = el("input", { type: "number", id: "batch-fps", value: "1.0", min: "0.1", max: "10", step: "0.5" });
+  const startBtn = el("button", { class: "btn primary", type: "button", text: "Start batch inspection" });
+  const statusHost = el("div");
+  const jobsHost = el("div");
+  let pollTimer = null;
+
+  state.cleanup = () => {
+    if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+  };
+
+  function drawJob(job) {
+    const doneOrFailed = job.status === "done" || job.status === "failed";
+    const pctDone = job.total ? Math.round((job.processed / job.total) * 100) : (job.status === "done" ? 100 : 0);
+    const body = el("div", { class: "card" },
+      el("div", { class: "row", style: "justify-content:space-between" },
+        el("h2", { text: "Batch " + job.id + " (" + job.source_label + ")" }),
+        el("span", { class: "badge plain", text: job.status.toUpperCase() + (job.total ? " - " + job.processed + " of " + job.total + " done (" + pctDone + "%)" : "") })),
+      el("div", { class: "bar", style: "margin:8px 0 12px", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": String(pctDone), "aria-label": "Batch progress" }, el("span", { style: "width:" + pctDone + "%" })),
+      job.video_stats ? el("p", {
+        class: "small muted",
+        text: "Video: sampled " + job.video_stats.sampled + ", dropped quality " + job.video_stats.dropped_quality + ", dropped duplicate " + job.video_stats.dropped_duplicate + ", kept " + job.video_stats.kept + ". Note: one pack may appear across multiple frames; packs are not tracked across frames.",
+      }) : null,
+      job.error ? el("div", { class: "msg err", role: "alert", text: job.error }) : null,
+      el("div", { class: "grid cols-4", style: "margin:10px 0" },
+        ["PASS", "FAIL", "REVIEW", "RECAPTURE"].map((k) =>
+          el("div", { class: "card stat" }, badge(k), el("div", { class: "n", text: String(job.counts[k] || 0) })))),
+      doneOrFailed && job.status === "done" ? el("div", { class: "row", style: "margin:10px 0" },
+        el("button", { class: "btn", type: "button", text: "Download PDF report", onclick: () => download(job.pdf_url, "batch_" + job.id + ".pdf").catch((e) => showError(host, e)) }),
+        el("button", { class: "btn", type: "button", text: "Download CSV", onclick: () => download(job.csv_url, "batch_" + job.id + ".csv").catch((e) => showError(host, e)) }),
+        el("a", { class: "btn primary", href: "#/review", text: "Open Review queue" })) : null);
+
+    if (job.queue && job.queue.length) {
+      body.append(el("h3", { style: "margin-top:12px", text: "Flagged items (most doubtful first)" }),
+        el("div", { class: "tablewrap" }, el("table", {},
+          el("thead", {}, el("tr", {}, ["#", "ID", "Photo / Frame", "Result", "Reason", "Score"].map((t) => el("th", { text: t })))),
+          el("tbody", {}, job.queue.map((q, idx) =>
+            el("tr", { class: q.inspection_id ? "click" : "", onclick: () => { if (q.inspection_id) location.hash = "#/inspection/" + q.inspection_id; } },
+              el("td", { text: String(idx + 1) }),
+              el("td", { text: q.inspection_id ? "#" + q.inspection_id : "-" }),
+              el("td", { text: q.image }),
+              el("td", {}, badge(q.outcome)),
+              el("td", { text: q.top_reason }),
+              el("td", { text: Number(q.score || 0).toFixed(3) })))))));
+    }
+    return body;
+  }
+
+  async function refreshJobs() {
+    try {
+      const list = await getJson("/api/batches");
+      clear(jobsHost);
+      list.forEach((j) => jobsHost.append(drawJob(j)));
+      const active = list.some((j) => j.status === "queued" || j.status === "running");
+      if (!active && pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+    } catch (e) { showError(statusHost, e); }
+  }
+
+  function startPolling() {
+    if (!pollTimer) pollTimer = setInterval(refreshJobs, 1500);
+  }
+
+  startBtn.addEventListener("click", async () => {
+    clear(statusHost);
+    const chosen = filesIn.files;
+    if (!chosen || !chosen.length) {
+      statusHost.append(el("div", { class: "msg err", role: "alert", text: "Choose several photos or one video file first." }));
+      return;
+    }
+    startBtn.disabled = true;
+    try {
+      const fd = new FormData();
+      fd.append("sku", prod.sel.value);
+      fd.append("sample_fps", fpsIn.value || "1.0");
+      for (const f of chosen) fd.append("files", f, f.name);
+      const created = await (await api("/api/batches", { method: "POST", body: fd })).json();
+      filesIn.value = "";
+      statusHost.append(el("div", { class: "msg ok", role: "status", text: "Batch " + created.id + " started in the background." }));
+      await refreshJobs();
+      startPolling();
+    } catch (e) {
+      showError(statusHost, e);
+    } finally {
+      startBtn.disabled = false;
+    }
+  });
+
+  host.append(el("div", { class: "card" },
+    el("h1", { text: "Batch / video intake" }),
+    el("p", { class: "muted", text: "Upload many pack photos at once or one video. Runs in the background so you can keep working. Flagged items go straight to the Review queue. Batch intake never adds stock." }),
+    el("div", { class: "grid cols-2" },
+      el("div", {}, el("label", { for: "sku", text: "Product" }), prod.sel),
+      el("div", {}, el("label", { for: "batch-fps", text: "Video frame rate (frames per second)" }), fpsIn)),
+    el("label", { for: "batch-files", text: "Photos (up to 200) or one video (MP4/AVI/MOV/MKV/WebM)" }), filesIn,
+    el("div", { class: "row", style: "margin-top:12px" }, startBtn),
+    statusHost), jobsHost);
+
+  await refreshJobs();
+  startPolling();
+}
+
+// ---------------------------------------------------------------- live camera
+async function renderCamera() {
+  const host = el("div");
+  clear($app).append(shell("#/camera", host));
+  let prod;
+  try { prod = await productSelect("sku"); } catch (e) { return showError(host, e); }
+  if (!prod.count) { host.append(el("div", { class: "card", text: "Create a product first (Products page)." })); return; }
+  const video = el("video", { class: "cam", autoplay: true, playsinline: true, muted: true, "aria-label": "Live camera" });
+  video.muted = true;
+  const status = el("div");
+  const resultHost = el("div");
+  const tally = { PASS: 0, FAIL: 0, REVIEW: 0, RECAPTURE: 0 };
+  const tallyHost = el("p", { class: "muted" });
+  const recent = el("ul");
+  let stream = null, busy = false;
+  const drawTally = () => { tallyHost.textContent = "This session: " + Object.entries(tally).map(([k, v]) => OUTCOME_WORD[k].toLowerCase() + " " + v).join(", "); };
+  drawTally();
+
+  const startBtn = el("button", { class: "btn primary", type: "button", text: "Start camera" });
+  const stopBtn = el("button", { class: "btn", type: "button", text: "Stop camera", disabled: true });
+  const scanBtn = el("button", { class: "btn primary", type: "button", text: "Scan this pack  (Space)", disabled: true });
+
+  async function start() {
+    clear(status);
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      status.append(el("div", { class: "msg err", text: "This browser cannot use the camera here. Open the app at http://127.0.0.1:8000 or over HTTPS." })); return;
+    }
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment", width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+      video.srcObject = stream; scanBtn.disabled = false; startBtn.disabled = true; stopBtn.disabled = false;
+    } catch (e) { status.append(el("div", { class: "msg err", role: "alert", text: "Could not open the camera: " + e.message + ". Allow camera access for this page and try again." })); }
+  }
+  function stop() {
+    if (stream) stream.getTracks().forEach((t) => t.stop());
+    stream = null; video.srcObject = null; scanBtn.disabled = true; startBtn.disabled = false; stopBtn.disabled = true;
+  }
+  async function scan() {
+    if (!stream || busy) return;
+    if (!video.videoWidth) { clear(status).append(el("div", { class: "msg info", text: "The camera is still starting. Try again in a second." })); return; }
+    busy = true; scanBtn.disabled = true; clear(status);
+    const canvas = el("canvas"); canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+    canvas.getContext("2d").drawImage(video, 0, 0);
+    try {
+      const blob = await new Promise((res) => canvas.toBlob(res, "image/jpeg", 0.92));
+      const fd = new FormData(); fd.append("sku", prod.sel.value); fd.append("file", blob, "scan.jpg");
+      clear(resultHost).append(el("div", { class: "msg info", role: "status", text: "Inspecting ..." }));
+      const insp = await (await api("/api/inspections", { method: "POST", body: fd })).json();
+      tally[insp.outcome] += 1; drawTally();
+      recent.prepend(el("li", {}, badge(insp.outcome), " ", el("a", { href: "#/inspection/" + insp.id, text: "#" + insp.id }), " " + new Date().toLocaleTimeString()));
+      while (recent.children.length > 8) recent.lastChild.remove();
+      const show = (i) => clear(resultHost).append(detailView(i, show));
+      show(insp);
+    } catch (e) { clear(resultHost); showError(resultHost, e); }
+    busy = false; if (stream) scanBtn.disabled = false;
+  }
+  startBtn.addEventListener("click", start); stopBtn.addEventListener("click", stop); scanBtn.addEventListener("click", scan);
+  const key = (e) => {
+    if (e.code === "Space" && !/^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(document.activeElement.tagName)) { e.preventDefault(); scan(); }
+  };
+  document.addEventListener("keydown", key);
+  state.cleanup = () => { stop(); document.removeEventListener("keydown", key); };
+  host.append(el("div", { class: "grid cols-2" },
+    el("div", { class: "card" }, el("h1", { text: "Live camera scan" }), el("label", { for: "sku", text: "Product on the line" }), prod.sel,
+      el("div", { style: "margin-top:12px" }, video), status, el("div", { class: "row", style: "margin-top:12px" }, startBtn, scanBtn, stopBtn),
+      el("p", { class: "small muted", text: "Hold the pack still, fill the frame, use even light. Press Space or the button to scan. To put packs into stock, use the Stock in page." })),
+    el("div", { class: "card" }, el("h2", { text: "Recent scans" }), tallyHost, recent)), resultHost);
+}
+
+// ---------------------------------------------------------------- review queue
+async function renderReview() {
+  const host = el("div");
+  clear($app).append(shell("#/review", host));
+  try {
+    const items = await getJson("/api/review-queue");
+    const card = el("div", { class: "card" }, el("h1", { text: "Review queue" }),
+      el("p", { class: "muted", text: "Packs the system was not sure about, most doubtful first. A person decides." }));
+    if (!items.length) card.append(empty("check", "Nothing is waiting. All clear.", "New REVIEW and RETAKE results will appear here, most doubtful first."));
+    else {
+      card.append(el("p", { class: "small muted", text: items.length + " item(s) waiting. Open one to accept, reject or retake it." }),
+        el("div", {}, items.map((i, n) => {
+          let img;
+          if (i.image_url) { img = el("img", { class: "thumb", alt: "Photo of pack #" + i.id }); loadImage(img, i.image_url); }
+          else img = el("span", { class: "thumb", style: "display:grid;place-items:center;color:var(--muted)", title: "No photo stored" }, icon("file"));
+          const go = () => { location.hash = "#/inspection/" + i.id; };
+          return el("div", { class: "qcard", tabindex: "0", role: "link", "aria-label": "Open inspection #" + i.id, onclick: go,
+            onkeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } } },
+            el("span", { class: "rank", text: String(n + 1) }), img,
+            el("div", { style: "flex:1;min-width:0" },
+              el("div", { class: "row" }, badge(i.outcome), el("strong", { text: "#" + i.id }), el("span", { class: "muted", text: i.sku }),
+                el("span", { class: "small muted", style: "margin-left:auto", text: fmtTime(i.created_at) })),
+              el("ul", {}, (i.reasons || []).map((r) => el("li", { class: "small", text: r })))),
+            el("span", { class: "btn" }, "Decide"));
+        })));
+    }
+    host.append(card);
+  } catch (e) { showError(host, e); }
+}
+
+async function renderInspection(id) {
+  const host = el("div");
+  clear($app).append(shell("", host));
+  host.append(el("div", { class: "row", style: "margin-bottom:14px" }, el("a", { class: "btn", href: "#/history" }, icon("clock"), "Back to history"), el("a", { class: "btn", href: "#/review" }, icon("eye"), "Review queue")));
+  const body = el("div"); host.append(body);
+  try {
+    const show = (i) => clear(body).append(detailView(i, show));
+    show(await getJson("/api/inspections/" + encodeURIComponent(id)));
+  } catch (e) { showError(body, e); }
+}
+
+// ---------------------------------------------------------------- history
+async function renderHistory() {
+  const host = el("div");
+  clear($app).append(shell("#/history", host));
+  const q = { sku: "", outcome: "", review_status: "", date_from: "", date_to: "", offset: 0 };
+  const LIMIT = 25;
+  const table = el("div");
+  const f = {
+    sku: el("input", { type: "text", id: "fsku", placeholder: "any" }),
+    outcome: el("select", { id: "fout" }, ["", "PASS", "FAIL", "REVIEW", "RECAPTURE"].map((v) => el("option", { value: v, text: v ? OUTCOME_WORD[v] : "any" }))),
+    review_status: el("select", { id: "frs" }, [["", "any"], ["open", "waiting for a person"], ["resolved", "decided by a person"], ["not_needed", "no review needed"]].map(([v, t]) => el("option", { value: v, text: t }))),
+    date_from: el("input", { type: "date", id: "ffrom" }), date_to: el("input", { type: "date", id: "fto" }),
+  };
+  const params = (withPaging) => {
+    const p = new URLSearchParams();
+    for (const k of ["sku", "outcome", "review_status", "date_from", "date_to"]) if (q[k]) p.set(k, q[k]);
+    if (withPaging) { p.set("limit", LIMIT); p.set("offset", q.offset); }
+    return p.toString();
+  };
+  async function load() {
+    clear(table);
+    try {
+      const r = await getJson("/api/inspections?" + params(true));
+      const body = el("tbody", {}, r.items.map((i) => el("tr", { class: "click", tabindex: "0", onclick: () => { location.hash = "#/inspection/" + i.id; },
+        onkeydown: (e) => { if (e.key === "Enter") location.hash = "#/inspection/" + i.id; } },
+        el("td", { text: "#" + i.id }), el("td", {}, badge(i.outcome)), el("td", {}, i.final_outcome ? ["person: ", badge(i.final_outcome)] : (i.review_status === "open" ? el("span", { class: "badge plain", text: "waiting" }) : "")),
+        el("td", { text: i.sku }), el("td", { text: i.summary }), el("td", { class: "small muted", text: fmtTime(i.created_at) }))));
+      if (!r.total) { table.append(empty("clock", "No inspections match", "Change the filters, or inspect a photo first.", ["#/inspect", "Inspect a photo"])); return; }
+      const from = r.total ? q.offset + 1 : 0, to = Math.min(q.offset + LIMIT, r.total);
+      table.append(el("p", { class: "muted", text: "Showing " + from + "-" + to + " of " + r.total }),
+        el("div", { class: "tablewrap" }, el("table", {}, el("thead", {}, el("tr", {}, ["ID", "Result", "Person", "Product", "Summary", "When"].map((t) => el("th", { text: t })))), body)),
+        el("div", { class: "row", style: "margin-top:12px" },
+          el("button", { class: "btn", disabled: q.offset === 0, onclick: () => { q.offset = Math.max(0, q.offset - LIMIT); load(); }, text: "Previous" }),
+          el("button", { class: "btn", disabled: q.offset + LIMIT >= r.total, onclick: () => { q.offset += LIMIT; load(); }, text: "Next" })));
+    } catch (e) { showError(table, e); }
+  }
+  const apply = () => { for (const k of Object.keys(f)) q[k] = f[k].value.trim(); q.offset = 0; load(); };
+  host.append(el("div", { class: "card" }, el("h1", { text: "History" }),
+    el("div", { class: "grid cols-4" },
+      el("div", {}, el("label", { for: "fsku", text: "Product" }), f.sku), el("div", {}, el("label", { for: "fout", text: "Result" }), f.outcome),
+      el("div", {}, el("label", { for: "frs", text: "Review" }), f.review_status),
+      el("div", {}, el("label", { for: "ffrom", text: "From" }), f.date_from), el("div", {}, el("label", { for: "fto", text: "To" }), f.date_to)),
+    el("div", { class: "row", style: "margin-top:12px" },
+      el("button", { class: "btn primary", onclick: apply, text: "Apply filters" }),
+      el("button", { class: "btn", onclick: () => download("/api/reports/inspections.csv?" + params(false), "packvision_inspections.csv").catch((e) => showError(host, e)), text: "Download CSV (opens in Excel)" }))), el("div", { class: "card" }, table));
+  load();
+}
+
+// ---------------------------------------------------------------- charts (inline SVG, no library)
+function svgEl(tag, attrs, text) {
+  const n = document.createElementNS(SVGNS, tag);
+  for (const [k, v] of Object.entries(attrs || {})) n.setAttribute(k, String(v));
+  if (text !== undefined) n.textContent = text;
+  return n;
+}
+// rows: [label, value, colour]. Horizontal bars, value printed at the end of each bar.
+function barChart(rows, title, unit) {
+  const rowH = 30, labelW = 215, W = 560, pad = 8, barMax = W - labelW - 70;
+  const max = Math.max(1, ...rows.map((r) => Number(r[1]) || 0));
+  const H = rows.length * rowH + pad * 2;
+  const svg = svgEl("svg", { viewBox: "0 0 " + W + " " + H, class: "chart", role: "img", "aria-label": title });
+  svg.append(svgEl("title", {}, title));
+  svg.append(svgEl("line", { x1: labelW, y1: pad - 2, x2: labelW, y2: H - pad + 2, class: "axis" }));
+  rows.forEach(([label, value, colour], i) => {
+    const y = pad + i * rowH;
+    const w = Math.max(2, ((Number(value) || 0) / max) * barMax);
+    const shown = String(label).length > 28 ? String(label).slice(0, 27) + "..." : String(label);
+    const tip = svgEl("title", {}, String(label) + ": " + String(value) + (unit || ""));
+    svg.append(svgEl("text", { x: labelW - 8, y: y + rowH / 2 + 4, "text-anchor": "end" }, shown));
+    const bar = svgEl("rect", { x: labelW, y: y + 6, width: w, height: rowH - 12, rx: 4, style: "fill:" + colour });
+    bar.append(tip);
+    svg.append(bar);
+    svg.append(svgEl("text", { x: labelW + w + 6, y: y + rowH / 2 + 4, "font-weight": "700" }, String(value) + (unit || "")));
+  });
+  return svg;
+}
+function dataTable(headers, rows) {
+  return el("details", { style: "margin-top:8px" }, el("summary", { class: "small muted", text: "Show as a table" }),
+    el("div", { class: "tablewrap" }, el("table", {}, el("thead", {}, el("tr", {}, headers.map((t) => el("th", { text: t })))),
+      el("tbody", {}, rows.map((r) => el("tr", {}, r.map((c) => el("td", { text: String(c) }))))))));
+}
+
+// ---------------------------------------------------------------- dashboard (home)
+async function renderHome() {
+  const host = el("div");
+  clear($app).append(shell("#/home", host));
+  const tiles = el("div"), side = el("div"), recentHost = el("div");
+  host.append(el("div", { class: "card-head" }, el("h1", { text: "Dashboard" }),
+    el("div", { class: "row" }, el("a", { class: "btn primary", href: "#/inspect" }, icon("scan"), "Inspect a photo"), el("a", { class: "btn", href: "#/batch" }, icon("layers"), "Run a batch"))),
+    tiles, el("div", { class: "split" }, recentHost, side));
+  const [an, queue, rem, alerts, recent] = await Promise.all([
+    getJson("/api/analytics?days=1").catch((e) => e), getJson("/api/review-queue?limit=500").catch((e) => e),
+    getJson("/api/reminders").catch((e) => e), getJson("/api/stock/alerts?near_days=30").catch((e) => e),
+    getJson("/api/inspections?limit=5").catch((e) => e)]);
+  if (an instanceof Error) showError(tiles, an);
+  else {
+    tiles.append(el("p", { class: "small muted", text: "Last 24 hours: " + an.total + " inspection(s)." }),
+      el("div", { class: "grid cols-4" }, ["PASS", "FAIL", "REVIEW", "RECAPTURE"].map((k) =>
+        el("a", { class: "card stat tile " + k, href: "#/history" },
+          el("div", { class: "label" }, badge(k)), el("div", { class: "n", text: String(an.outcomes[k]) }),
+          el("div", { class: "small muted", text: an.total ? pct(an.rates[k]) + " of today's checks" : "none yet" })))));
+  }
+  const need = (label, n, href, ic, hint) => el("li", {}, icon(ic), el("a", { href, style: "flex:1" }, el("strong", { text: label })),
+    el("span", { class: "badge " + (n > 0 ? "REVIEW" : "plain") }, n > 0 ? icon("alert") : null, String(n)), hint ? el("span", { class: "sr", text: hint }) : null);
+  const qn = queue instanceof Error ? 0 : queue.length;
+  const rn = rem instanceof Error ? 0 : (rem.open_count || 0);
+  const low = alerts instanceof Error ? 0 : (alerts.low_stock || []).length;
+  const expired = alerts instanceof Error ? 0 : (alerts.expired || []).reduce((t, r) => t + (r.count || 0), 0);
+  side.append(el("div", { class: "card" }, el("h2", { text: "Needs attention" }),
+    el("ul", { class: "list-plain" },
+      need("Waiting in the review queue", qn, "#/review", "eye"),
+      need("Open expiry reminders", rn, "#/reminders", "bell"),
+      need("Expired packs still on the shelf", expired, "#/inventory", "alert"),
+      need("Products low on stock", low, "#/inventory", "boxes")),
+    el("p", { class: "small muted", style: "margin-top:10px", text: "The system never passes a pack it is unsure about; those go to a person." })));
+  if (recent instanceof Error) showError(recentHost, recent);
+  else recentHost.append(el("div", { class: "card" },
+    el("div", { class: "card-head" }, el("h2", { text: "Latest inspections" }), el("a", { href: "#/history", class: "small", text: "All history" })),
+    recent.items.length ? el("ul", { class: "list-plain" }, recent.items.map((i) => el("li", {}, badge(i.outcome),
+      el("a", { href: "#/inspection/" + i.id, style: "flex:1;min-width:0" }, el("strong", { text: "#" + i.id + " " }), el("span", { class: "muted", text: i.sku })),
+      el("span", { class: "small muted", text: fmtTime(i.created_at) }))))
+      : empty("scan", "No inspections yet", "Upload a photo on Inspect to see the first result here.", ["#/inspect", "Inspect a photo"])));
+}
+
+// ---------------------------------------------------------------- analytics
+async function renderAnalytics() {
+  const host = el("div");
+  clear($app).append(shell("#/analytics", host));
+  const body = el("div");
+  const days = el("select", { id: "days" }, [[7, "Last 7 days"], [30, "Last 30 days"], [90, "Last 90 days"], [365, "Last year"]].map(([v, t]) => el("option", { value: v, text: t })));
+  days.value = "30";
+  async function load() {
+    clear(body);
+    try {
+      const a = await getJson("/api/analytics?days=" + days.value);
+      if (!a.total) { body.append(el("div", { class: "card" }, empty("chart", "No inspections in this period yet", "Inspect a photo or run a batch and the charts fill in.", ["#/inspect", "Inspect a photo"]))); return; }
+      body.append(el("div", { class: "grid cols-4" }, ["PASS", "FAIL", "REVIEW", "RECAPTURE"].map((k) =>
+        el("div", { class: "card stat tile " + k }, badge(k), el("div", { class: "n", text: a.outcomes[k] }), el("div", { class: "muted small", text: pct(a.rates[k]) + " of " + a.total })))));
+      const outcomeRows = ["PASS", "FAIL", "REVIEW", "RECAPTURE"].map((k) => [OUTCOME_WORD[k], a.outcomes[k], "var(--" + { PASS: "pass", FAIL: "fail", REVIEW: "review", RECAPTURE: "recap" }[k] + ")"]);
+      const reasonRows = Object.entries(a.defect_distribution).slice(0, 8).map(([code, n]) => [code, n, "var(--brand)"]);
+      const checkRows = Object.entries(a.per_check).map(([n, c]) => [CHECK_NAME[n] || n, Math.round(c.flag_rate * 1000) / 10, "var(--review)"]);
+      body.append(el("div", { class: "grid cols-2" },
+        el("div", { class: "card" }, el("h2", { text: "Outcomes" }), barChart(outcomeRows, "Number of inspections per outcome", ""),
+          dataTable(["Outcome", "Inspections"], outcomeRows.map((r) => [r[0], r[1]]))),
+        el("div", { class: "card" }, el("h2", { text: "Top reasons packs were flagged" }),
+          reasonRows.length ? [barChart(reasonRows, "Top reasons packs were flagged", ""), dataTable(["Reason code", "Times"], reasonRows.map((r) => [r[0], r[1]]))]
+            : empty("check", "No reasons recorded", "Every inspection in this period passed cleanly."))));
+      body.append(el("div", { class: "grid cols-2" },
+        el("div", { class: "card" }, el("h2", { text: "Per-check flag rate (%)" }),
+          checkRows.length ? barChart(checkRows, "Share of inspections each check flagged, in percent", "%") : el("p", { class: "muted", text: "No checks ran." })),
+        el("div", { class: "card" }, el("h2", { text: "Checks" }),
+          el("div", { class: "tablewrap" }, el("table", {}, el("thead", {}, el("tr", {}, ["Check", "Ran", "Flagged", "Flag rate"].map((t) => el("th", { text: t })))),
+            el("tbody", {}, Object.entries(a.per_check).map(([n, c]) => el("tr", {}, el("td", { text: CHECK_NAME[n] || n }), el("td", { text: c.evaluated }), el("td", { text: c.flagged }), el("td", { text: pct(c.flag_rate) })))))),
+          el("p", { class: "small muted", text: "A check that could not run is not counted. Flag rates are not accuracy figures." }))));
+      body.append(el("div", { class: "card" }, el("h2", { text: "Human feedback" }),
+        Object.keys(a.feedback).length ? el("ul", {}, Object.entries(a.feedback).map(([k, n]) => el("li", { text: k.replace("_", " ") + ": " + n }))) : el("p", { class: "muted", text: "No feedback yet." }),
+        el("p", { class: "small muted", text: a.open_reviews + " item(s) still waiting for a person." })));
+    } catch (e) { showError(body, e); }
+  }
+  days.addEventListener("change", load);
+  host.append(el("div", { class: "card" }, el("h1", { text: "Analytics" }), el("div", { class: "row" }, el("div", {}, el("label", { for: "days", text: "Period" }), days),
+    el("button", { class: "btn", style: "align-self:flex-end", onclick: () => openInNewTab("/api/reports/summary.pdf?days=" + days.value).catch((e) => showError(host, e)), text: "Open summary PDF" }))), body);
+  load();
+}
+
+// ---------------------------------------------------------------- products
+const DETECTOR_LABELS = ["box_damage", "bottle_crushed", "missing_cap", "cap_surface_defect", "broken_blister", "missing_pill", "label_print_defect"];
+const CHECKS = ["damage", "text", "barcode", "anomaly", "label_geometry"];
+
+async function renderProducts() {
+  const host = el("div");
+  clear($app).append(shell("#/products", host));
+  const editor = el("div");
+  const list = el("div");
+  const supervisor = state.role === "supervisor";
+  async function loadList() {
+    clear(list);
+    try {
+      const rows = await getJson("/api/products");
+      list.append(rows.length ? el("div", { class: "tablewrap" }, el("table", {}, el("thead", {}, el("tr", {}, ["SKU", "Name", "GTIN", "Reminder (days)", ""].map((t) => el("th", { text: t })))),
+        el("tbody", {}, rows.map((p) => el("tr", {}, el("td", { text: p.sku }), el("td", { text: p.name }), el("td", { text: p.gtin || "" }),
+          el("td", { text: String(p.reminder_days || 7) }),
+          el("td", {}, supervisor ? el("button", { class: "btn", onclick: () => edit(p.sku), text: "Edit" }) : null)))))) : el("p", { class: "muted", text: "No products yet." }));
+    } catch (e) { showError(list, e); }
+  }
+  async function edit(sku) {
+    clear(editor);
+    let spec = { sku: "", name: "", gtin: null, pack_type: null, brand: null, category: null, net_quantity: null, low_stock_level: 5, reminder_days: 7, forbidden_labels: DETECTOR_LABELS.slice(), text_fields: [], active_checks: CHECKS.slice() };
+    if (sku) { try { spec = await getJson("/api/products/" + encodeURIComponent(sku)); } catch (e) { return showError(editor, e); } }
+    const inp = (id, v, ph) => el("input", { type: "text", id, value: v || "", placeholder: ph || "" });
+    const fSku = inp("p-sku", spec.sku, "e.g. PARA-500"), fName = inp("p-name", spec.name), fGtin = inp("p-gtin", spec.gtin, "13-digit barcode number (optional)");
+    if (sku) fSku.setAttribute("readonly", "");
+    const fPack = el("select", { id: "p-pack" }, ["", "blister_strip", "carton", "bottle"].map((v) => el("option", { value: v, text: v || "not set" }))); fPack.value = spec.pack_type || "";
+    const fBrand = inp("p-brand", spec.brand), fCat = inp("p-cat", spec.category), fQty = inp("p-qty", spec.net_quantity, "e.g. 10 tablets");
+    const fLow = el("input", { type: "number", id: "p-low", min: "0", max: "1000000", step: "1", value: String(spec.low_stock_level === undefined ? 5 : spec.low_stock_level) });
+    const fRem = el("input", { type: "number", id: "p-rem", min: "1", max: "365", step: "1", value: String(spec.reminder_days === undefined ? 7 : spec.reminder_days) });
+    const labels = DETECTOR_LABELS.map((l) => { const c = el("input", { type: "checkbox", value: l }); c.checked = spec.forbidden_labels.includes(l); return c; });
+    const checks = CHECKS.map((l) => { const c = el("input", { type: "checkbox", value: l }); c.checked = spec.active_checks.includes(l); return c; });
+    const tfHost = el("div");
+    const tfRows = [];
+    function addTf(t) {
+      const r = { name: inp("", t.name, "field name, e.g. expiry_date"), kind: el("select", {}, ["text", "price", "expiry_date", "mfg_date"].map((v) => el("option", { value: v, text: v }))), expected: inp("", t.expected, "exact value (optional)"), pattern: inp("", t.pattern, "regex (optional)"), required: el("input", { type: "checkbox" }) };
+      r.kind.value = t.kind || "text"; r.required.checked = t.required !== false;
+      const row = el("div", { class: "grid cols-4", style: "margin:8px 0;align-items:end" }, r.name, r.kind, r.expected, r.pattern,
+        el("label", { class: "chk" }, r.required, "required"), el("button", { class: "btn danger", type: "button", onclick: () => { tfRows.splice(tfRows.indexOf(r), 1); row.remove(); }, text: "Remove" }));
+      tfRows.push(r); tfHost.append(row);
+    }
+    spec.text_fields.forEach(addTf);
+    // FR2: expected label position, tolerance and per-product thresholds
+    const geo = spec.label_geometry || {};
+    const num = (id, v, min, max, step, ph) => el("input", { type: "number", id, min, max, step, value: v === undefined || v === null ? "" : String(v), placeholder: ph || "" });
+    const gOn = el("input", { type: "checkbox", id: "g-on" }); gOn.checked = Boolean(spec.label_geometry);
+    const gX = num("g-x", geo.expected_center ? geo.expected_center[0] : 0.5, "0", "1", "0.01");
+    const gY = num("g-y", geo.expected_center ? geo.expected_center[1] : 0.5, "0", "1", "0.01");
+    const gTol = num("g-tol", geo.tolerance === undefined ? 0.1 : geo.tolerance, "0.01", "1", "0.01");
+    const gSkew = num("g-skew", geo.max_skew_deg === undefined ? 5 : geo.max_skew_deg, "0.5", "45", "0.5");
+    const TH_FIELDS = [["min_blur", "Minimum sharpness", "100"], ["min_brightness", "Minimum brightness", "60"], ["max_brightness", "Maximum brightness", "200"],
+      ["classifier_review_min", "Damage score for REVIEW", "0.05"], ["classifier_fail_min", "Damage score for FAIL", "0.50"], ["min_ocr_confidence", "OCR confidence needed", "0.60"]];
+    const ov = spec.thresholds_override || {};
+    const thInputs = TH_FIELDS.map(([k, t, d]) => [k, t, num("th-" + k, ov[k], "0", "100000", "0.01", "default " + d)]);
+    const msg = el("div");
+    const save = el("button", { class: "btn primary", type: "button", text: "Save product", onclick: async () => {
+      clear(msg);
+      const skuVal = fSku.value.trim(), nameVal = fName.value.trim();
+      if (!skuVal || !nameVal) {
+        msg.append(el("div", { class: "msg err", role: "alert", text: "Enter both a SKU code and a product name." }));
+        return;
+      }
+      const numOr = (v, fallback) => { const n = parseFloat(v); return Number.isFinite(n) ? n : fallback; };
+      const lowParsed = parseInt(fLow.value, 10);
+      const remParsed = parseInt(fRem.value, 10);
+      const body = {
+        sku: skuVal, name: nameVal, gtin: fGtin.value.trim() || null, pack_type: fPack.value || null,
+        brand: fBrand.value.trim() || null, category: fCat.value.trim() || null, net_quantity: fQty.value.trim() || null,
+        low_stock_level: Math.max(0, Number.isFinite(lowParsed) ? lowParsed : 5),
+        reminder_days: Math.min(365, Math.max(1, Number.isFinite(remParsed) ? remParsed : 7)),
+        forbidden_labels: labels.filter((c) => c.checked).map((c) => c.value), active_checks: checks.filter((c) => c.checked).map((c) => c.value),
+        text_fields: tfRows.map((r) => ({ name: r.name.value.trim(), kind: r.kind.value, required: r.required.checked, expected: r.expected.value.trim() || null, pattern: r.pattern.value.trim() || null })),
+        label_geometry: gOn.checked ? { expected_center: [numOr(gX.value, 0.5), numOr(gY.value, 0.5)], tolerance: numOr(gTol.value, 0.1), max_skew_deg: numOr(gSkew.value, 5) } : null,
+        thresholds_override: Object.fromEntries(thInputs.filter(([, , i]) => i.value.trim() !== "").map(([k, , i]) => [k, parseFloat(i.value)])),
+      };
+      try { await sendJson("/api/products/" + encodeURIComponent(body.sku), "PUT", body); clear(editor); loadList(); refreshBellBadge(); host.prepend(el("div", { class: "msg ok", role: "status", text: "Saved " + body.sku + "." })); }
+      catch (e) { showError(msg, e); }
+    } });
+    editor.append(el("div", { class: "card" }, el("h2", { text: sku ? "Edit " + sku : "New product" }), msg,
+      el("div", { class: "grid cols-2" }, el("div", {}, el("label", { for: "p-sku", text: "SKU (short code)" }), fSku, el("label", { for: "p-name", text: "Name" }), fName, el("label", { for: "p-gtin", text: "GTIN (barcode number)" }), fGtin),
+        el("div", {}, el("label", { for: "p-pack", text: "Pack type" }), fPack, el("label", { for: "p-brand", text: "Brand" }), fBrand, el("label", { for: "p-cat", text: "Category" }), fCat, el("label", { for: "p-qty", text: "Net quantity" }), fQty, el("label", { for: "p-low", text: "Warn when sellable packs fall below (0 = never)" }), fLow, el("label", { for: "p-rem", text: "Expiry reminder window (days, default 7)" }), fRem)),
+      el("h3", { style: "margin-top:14px", text: "Checks that run" }), el("div", {}, checks.map((c) => el("label", { class: "chk" }, c, c.value))),
+      el("h3", { style: "margin-top:14px", text: "Defects that count for this product" }), el("div", {}, labels.map((c) => el("label", { class: "chk" }, c, c.value))),
+      el("p", { class: "small muted", text: "Leave the damage check on and tick the defects that matter. The damage model decides; the detector adds evidence." }),
+      el("h3", { style: "margin-top:14px", text: "Text that must be printed on the pack" }), tfHost,
+      el("button", { class: "btn", type: "button", onclick: () => addTf({}), text: "Add a text field" }),
+      el("h3", { style: "margin-top:18px", text: "Label position (used by the label position check)" }),
+      el("label", { class: "chk" }, gOn, "This product has an expected label position"),
+      el("div", { class: "grid cols-4" },
+        el("div", {}, el("label", { for: "g-x", text: "Centre across (0-1)" }), gX), el("div", {}, el("label", { for: "g-y", text: "Centre down (0-1)" }), gY),
+        el("div", {}, el("label", { for: "g-tol", text: "Allowed offset (0-1)" }), gTol), el("div", {}, el("label", { for: "g-skew", text: "Allowed tilt (degrees)" }), gSkew)),
+      el("h3", { style: "margin-top:18px", text: "Thresholds for this product (leave empty for the default)" }),
+      el("div", { class: "grid cols-3" }, thInputs.map(([k, t, i]) => el("div", {}, el("label", { for: "th-" + k, text: t }), i))),
+      el("p", { class: "small muted", text: "Changing a threshold changes decisions. The thresholds version stored with each result records that this product used its own values." }),
+      el("div", { class: "row end", style: "margin-top:14px" }, el("button", { class: "btn", type: "button", onclick: () => clear(editor), text: "Cancel" }), save)));
+    editor.scrollIntoView({ behavior: "smooth" });
+  }
+  host.append(el("div", { class: "card" }, el("div", { class: "row", style: "justify-content:space-between" }, el("h1", { text: "Products" }),
+    supervisor ? el("button", { class: "btn primary", onclick: () => edit(""), text: "New product" }) : el("span", { class: "muted small", text: "Only a supervisor can change products." })), list), editor);
+  loadList();
+}
+
+// ---------------------------------------------------------------- users (supervisor)
+async function renderUsers() {
+  const host = el("div");
+  clear($app).append(shell("#/users", host));
+  if (state.role !== "supervisor") { host.append(el("div", { class: "msg err", text: "Supervisor access required." })); return; }
+  const list = el("div"), msg = el("div");
+  const u = el("input", { type: "text", id: "nu", autocomplete: "off" }), p = el("input", { type: "password", id: "np", autocomplete: "new-password" });
+  const role = el("select", { id: "nr" }, ["operator", "supervisor"].map((v) => el("option", { value: v, text: v })));
+  async function load() {
+    clear(list);
+    try { const rows = await getJson("/api/users"); list.append(el("ul", {}, rows.map((r) => el("li", { text: r.username + " - " + r.role })))); } catch (e) { showError(list, e); }
+  }
+  host.append(el("div", { class: "card" }, el("h1", { text: "Users" }), list),
+    el("div", { class: "card" }, el("h2", { text: "Add a user" }), msg,
+      el("label", { for: "nu", text: "Username (letters, numbers, . _ -)" }), u, el("label", { for: "np", text: "Password (at least 8 characters)" }), p, el("label", { for: "nr", text: "Role" }), role,
+      el("div", { class: "row", style: "margin-top:12px" }, el("button", { class: "btn primary", text: "Create user", onclick: async () => {
+        clear(msg);
+        try { await sendJson("/api/users", "POST", { username: u.value.trim(), password: p.value, role: role.value }); u.value = p.value = ""; msg.append(el("div", { class: "msg ok", text: "User created." })); load(); }
+        catch (e) { showError(msg, e); }
+      } }))));
+  load();
+}
+
+// ---------------------------------------------------------------- stock helpers
+const STATUS_LABEL = { sellable: "Sellable", held: "Held for a person", damaged: "Damaged", sold: "Sold" };
+const DETAIL_ROWS = [["barcode", "Barcode"], ["batch", "Batch"], ["expiry_date", "Expiry date"], ["mfg_date", "Manufacture date"], ["mrp", "MRP (Rs.)"]];
+const FIELD_WORD = { batch: "batch", expiry_date: "expiry date", mfg_date: "manufacture date", mrp: "MRP", barcode: "barcode" };
+
+const STOCK_STATUS_ICON = { sellable: "check", damaged: "x", held: "question", sold: "dash" };
+
+function statusBadge(item) {
+  if (item.expired) return el("span", { class: "badge FAIL" }, icon("alert"), "EXPIRED");
+  const cls = { sellable: "PASS", damaged: "FAIL", held: "REVIEW", sold: "plain" }[item.status] || "plain";
+  const ic = STOCK_STATUS_ICON[item.status] || "dash";
+  return el("span", { class: "badge " + cls }, icon(ic), (STATUS_LABEL[item.status] || item.status).toUpperCase());
+}
+
+// A camera with a framing guide. The page decides what to do with each picture (grab() gives a JPEG).
+function cameraBox(status) {
+  const video = el("video", { class: "cam", autoplay: true, playsinline: true, muted: true, "aria-label": "Live camera" });
+  video.muted = true;
+  const startBtn = el("button", { class: "btn primary", type: "button", text: "Start camera" });
+  const stopBtn = el("button", { class: "btn", type: "button", text: "Stop camera", disabled: true });
+  let stream = null, listener = () => {};
+  async function start() {
+    clear(status);
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      status.append(el("div", { class: "msg err", text: "This browser cannot use the camera here. Open the app at http://127.0.0.1:8000 or over HTTPS." })); return;
+    }
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment", width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+      video.srcObject = stream; startBtn.disabled = true; stopBtn.disabled = false; listener(true);
+    } catch (e) { status.append(el("div", { class: "msg err", role: "alert", text: "Could not open the camera: " + e.message + ". Allow camera access for this page and try again." })); }
+  }
+  function stop() {
+    if (stream) stream.getTracks().forEach((t) => t.stop());
+    stream = null; video.srcObject = null; startBtn.disabled = false; stopBtn.disabled = true; listener(false);
+  }
+  async function grab() {
+    if (!stream) return null;
+    if (!video.videoWidth) { clear(status).append(el("div", { class: "msg info", text: "The camera is still starting. Try again in a second." })); return null; }
+    const canvas = el("canvas"); canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+    canvas.getContext("2d").drawImage(video, 0, 0);
+    return new Promise((res) => canvas.toBlob(res, "image/jpeg", 0.92));
+  }
+  startBtn.addEventListener("click", start); stopBtn.addEventListener("click", stop);
+  return { view: el("div", { class: "camwrap" }, video, el("div", { class: "guide", "aria-hidden": "true" })), startBtn, stopBtn, stop, grab, isOn: () => !!stream, onChange: (f) => { listener = f; } };
+}
+
+// Lets a person correct what was read from a pack (batch, dates, price). Saved through PATCH /api/stock/{id}.
+function fixForm(item, onSaved) {
+  const msg = el("div");
+  const batch = el("input", { type: "text", id: "fx-batch", value: item.batch || "", maxlength: "64", autocomplete: "off" });
+  const expiry = el("input", { type: "date", id: "fx-exp", value: item.expiry_date || "" });
+  const mfg = el("input", { type: "date", id: "fx-mfg", value: item.mfg_date || "" });
+  const mrp = el("input", { type: "text", id: "fx-mrp", value: item.mrp || "", inputmode: "decimal", placeholder: "e.g. 45.00", maxlength: "16" });
+  const save = el("button", { class: "btn primary", type: "button", text: "Save details", onclick: async () => {
+    clear(msg); save.disabled = true;
+    try {
+      const body = { batch: batch.value.trim() || null, expiry_date: expiry.value || null, mfg_date: mfg.value || null, mrp: mrp.value.trim() || null };
+      onSaved(await sendJson("/api/stock/" + item.id, "PATCH", body));
+    } catch (e) { showError(msg, e); save.disabled = false; }
+  } });
+  return el("div", {}, msg,
+    el("div", { class: "grid cols-2" },
+      el("div", {}, el("label", { for: "fx-batch", text: "Batch" }), batch, el("label", { for: "fx-exp", text: "Expiry date" }), expiry),
+      el("div", {}, el("label", { for: "fx-mfg", text: "Manufacture date" }), mfg, el("label", { for: "fx-mrp", text: "MRP (Rs.)" }), mrp)),
+    el("div", { class: "row", style: "margin-top:10px" }, save));
+}
+
+// What happened to one scanned pack. Redraws itself after a correction.
+function stockResult(data, onStatus) {
+  const box = el("div");
+  let item = data.stock_item;
+  let saved = false;
+  function draw() {
+    clear(box);
+    const word = !item ? "RETAKE PHOTO" : { sellable: "IN STOCK", damaged: "DAMAGED", held: "HELD" }[item.status] || item.status.toUpperCase();
+    const cls = !item ? "RECAPTURE" : { sellable: "PASS", damaged: "FAIL", held: "REVIEW" }[item.status] || "RECAPTURE";
+    const why = !item ? data.stock_message
+      : item.status === "sellable" ? "Added to sellable stock."
+      : item.status === "damaged" ? "Marked as damaged stock."
+      : "Held: " + (item.note || "waiting for a person.");
+    const rows = [["Product", data.product.name + " (" + data.product.sku + ")"]];
+    if (data.product.brand) rows.push(["Company", data.product.brand]);
+    if (data.product.net_quantity) rows.push(["Pack size", data.product.net_quantity]);
+    if (item) DETAIL_ROWS.forEach(([k, t]) => rows.push([t, item[k] || "not read"]));
+    const needsFix = item && item.status !== "damaged" && (item.status === "held" || !item.expiry_date);
+    box.append(...[
+      el("div", { class: "verdict " + cls }, el("div", { class: "word", text: word }), el("div", { class: "why", text: why })),
+      saved ? el("div", { class: "msg ok", role: "status", text: "Details saved." }) : null,
+      el("div", { class: "card", style: "margin-top:16px" },
+        el("dl", { class: "kv" }, rows.map(([k, v]) => [el("dt", { text: k }), el("dd", { text: v })])),
+        data.not_confirmed && data.not_confirmed.length
+          ? el("p", { class: "small muted", text: "Seen on the pack but not confirmed by both readers (check by hand): " + data.not_confirmed.map((f) => FIELD_WORD[f] || f).join(", ") + "." }) : null,
+        el("p", { class: "small" }, "Photo check #" + data.inspection.id + ": ", badge(data.inspection.outcome), " ",
+          el("a", { href: "#/inspection/" + data.inspection.id, text: data.inspection.outcome === "REVIEW" ? "open it to accept or reject the pack" : "open the full report" }))),
+      item && item.status !== "sold"
+        ? el("details", { class: "card", open: needsFix }, el("summary", { text: needsFix ? "Details missing or unsure - please check and correct them" : "Correct the details" }),
+          fixForm(item, (updated) => { const before = item.status; item = updated; saved = true; if (onStatus) onStatus(before, item.status); draw(); }))
+        : null].filter(Boolean));
+  }
+  draw();
+  return box;
+}
+
+// ---------------------------------------------------------------- stock in
+async function renderStockIn() {
+  const host = el("div");
+  clear($app).append(shell("#/stockin", host));
+  let products;
+  try { products = await getJson("/api/products"); } catch (e) { return showError(host, e); }
+  if (!products.length) {
+    host.append(el("div", { class: "card" }, el("h1", { text: "Stock in" }), el("p", {}, "No products exist yet. ", state.role === "supervisor" ? el("a", { href: "#/products", text: "Create the first product (with its barcode number)." }) : "Ask a supervisor to create one.")));
+    return;
+  }
+  const sel = el("select", { id: "si-sku" }, el("option", { value: "", text: "Find the product from its barcode (recommended)" }), products.map((p) => el("option", { value: p.sku, text: p.sku + " - " + p.name })));
+  const status = el("div"), resultHost = el("div");
+  const cam = cameraBox(status);
+  const tally = { sellable: 0, damaged: 0, held: 0, retake: 0 };
+  const tallyHost = el("p", { class: "muted" }), recent = el("ul");
+  const drawTally = () => { tallyHost.textContent = "This session: in stock " + tally.sellable + ", damaged " + tally.damaged + ", held " + tally.held + ", retake " + tally.retake; };
+  drawTally();
+  let busy = false;
+  const scanBtn = el("button", { class: "btn primary", type: "button", text: "Scan this pack  (Space)", disabled: true });
+  const fileIn = el("input", { type: "file", accept: "image/jpeg,image/png,image/webp", class: "sr", id: "si-file", "aria-label": "Photo file" });
+  const fileBtn = el("button", { class: "btn", type: "button", text: "Use a photo file instead", onclick: () => fileIn.click() });
+
+  async function send(blob, name, confirmDuplicate = false) {
+    if (!blob || busy) return;
+    busy = true; scanBtn.disabled = true; clear(status);
+    clear(resultHost).append(el("div", { class: "msg info", role: "status", text: "Reading the pack ... the first one can take up to a minute." }));
+    try {
+      const fd = new FormData();
+      if (sel.value) fd.append("sku", sel.value);
+      if (confirmDuplicate) fd.append("confirm_duplicate", "true");
+      fd.append("file", blob, name);
+      const data = await (await api("/api/stock/scan", { method: "POST", body: fd })).json();
+      const key = data.stock_item ? data.stock_item.status : "retake";
+      tally[key] += 1; drawTally();
+      recent.prepend(el("li", {}, data.stock_item ? statusBadge(data.stock_item) : el("span", { class: "badge RECAPTURE", text: "RETAKE" }), " " + data.product.name + " ", el("a", { href: "#/inspection/" + data.inspection.id, text: "#" + data.inspection.id }), " " + new Date().toLocaleTimeString()));
+      while (recent.children.length > 8) recent.lastChild.remove();
+      clear(resultHost).append(stockResult(data, (before, after) => { if (before in tally) tally[before] -= 1; if (after in tally) tally[after] += 1; drawTally(); }));
+    } catch (e) {
+      clear(resultHost);
+      if (e.code === "duplicate_scan") {
+        busy = false;
+        resultHost.append(el("div", { class: "verdict REVIEW" },
+          el("div", { class: "word", text: "DUPLICATE SCAN?" }),
+          el("div", { class: "why", text: e.message }),
+          el("div", { class: "row", style: "margin-top:12px" },
+            el("button", { class: "btn primary", type: "button", text: "Confirm - add anyway", onclick: () => send(blob, name, true) }),
+            el("button", { class: "btn", type: "button", text: "Cancel", onclick: () => clear(resultHost).append(el("div", { class: "msg info", text: "Scan cancelled. Nothing was added to stock." })) }))));
+        if (cam.isOn()) scanBtn.disabled = false;
+        return;
+      }
+      showError(resultHost, e);
+      if (e.code === "unknown_barcode" && state.role === "supervisor") resultHost.append(el("p", {}, el("a", { href: "#/products", text: "Open Products to register this barcode." })));
+    }
+    busy = false; if (cam.isOn()) scanBtn.disabled = false;
+  }
+  async function scan() { if (!cam.isOn() || busy) return; send(await cam.grab(), "scan.jpg"); }
+  cam.onChange((on) => { scanBtn.disabled = !on || busy; });
+  scanBtn.addEventListener("click", scan);
+  fileIn.addEventListener("change", () => { const f = fileIn.files[0]; fileIn.value = ""; send(f, f ? f.name : "photo.jpg"); });
+  const key = (e) => { if (e.code === "Space" && !/^(INPUT|SELECT|TEXTAREA|BUTTON|SUMMARY)$/.test(document.activeElement.tagName)) { e.preventDefault(); scan(); } };
+  document.addEventListener("keydown", key);
+  state.cleanup = () => { cam.stop(); document.removeEventListener("keydown", key); };
+
+  host.append(el("div", { class: "grid cols-2" },
+    el("div", { class: "card" }, el("h1", { text: "Stock in" }),
+      el("p", { class: "muted", text: "Show each pack to the camera with its barcode and printed dates facing it. A good pack goes into stock, a damaged one is marked damaged, an unsure one is held for a person." }),
+      el("label", { for: "si-sku", text: "Product" }), sel,
+      el("div", { style: "margin-top:12px" }, cam.view), status,
+      el("div", { class: "row", style: "margin-top:12px" }, cam.startBtn, scanBtn, cam.stopBtn, fileBtn, fileIn),
+      el("p", { class: "small muted", text: "Fit the whole pack inside the dashed frame. Hold it still, in even light, without glare. Barcode and printed dates should be sharp. Press Space or the button for each pack." })),
+    el("div", {}, resultHost, el("div", { class: "card", style: "margin-top:16px" }, el("h2", { text: "This session" }), tallyHost, recent))));
+}
+
+// ---------------------------------------------------------------- scan to stock
+function fieldStatusBadge(status) {
+  if (status === "confirmed") return el("span", { class: "badge PASS" }, icon("check"), "Confirmed");
+  if (status === "please_check") return el("span", { class: "badge REVIEW" }, icon("question"), "Please check");
+  return el("span", { class: "badge plain" }, icon("dash"), "Not found");
+}
+
+function viewerBoxToImageBox(vx1, vy1, vx2, vy2, viewW, viewH, origW, origH, rotationDeg) {
+  const u1 = Math.min(vx1, vx2) / viewW, u2 = Math.max(vx1, vx2) / viewW;
+  const v1 = Math.min(vy1, vy2) / viewH, v2 = Math.max(vy1, vy2) / viewH;
+  const rot = ((rotationDeg % 360) + 360) % 360;
+  if (rot === 0) return [u1 * origW, v1 * origH, u2 * origW, v2 * origH];
+  if (rot === 90) return [v1 * origW, (1 - u2) * origH, v2 * origW, (1 - u1) * origH];
+  if (rot === 180) return [(1 - u2) * origW, (1 - v2) * origH, (1 - u1) * origW, (1 - v1) * origH];
+  return [(1 - v2) * origW, u1 * origH, (1 - v1) * origW, u2 * origH];
+}
+
+function imageBoxToViewerBox(ox1, oy1, ox2, oy2, viewW, viewH, origW, origH, rotationDeg) {
+  const u1 = Math.min(ox1, ox2) / origW, u2 = Math.max(ox1, ox2) / origW;
+  const v1 = Math.min(oy1, oy2) / origH, v2 = Math.max(oy1, oy2) / origH;
+  const rot = ((rotationDeg % 360) + 360) % 360;
+  if (rot === 0) return [u1 * viewW, v1 * viewH, u2 * viewW, v2 * viewH];
+  if (rot === 90) return [(1 - v2) * viewW, u1 * viewH, (1 - v1) * viewW, u2 * viewH];
+  if (rot === 180) return [(1 - u2) * viewW, (1 - v2) * viewH, (1 - u1) * viewW, (1 - v1) * viewH];
+  return [v1 * viewW, (1 - u2) * viewH, v2 * viewW, (1 - u1) * viewH];
+}
+
+async function renderScanToStock() {
+  const host = el("div");
+  clear($app).append(shell("#/scantostock", host));
+  let products = [];
+  try { products = await getJson("/api/products"); } catch (e) { return showError(host, e); }
+
+  const camStatus = el("div"), msgHost = el("div"), previewHost = el("div"), savedHost = el("div");
+  const cam = cameraBox(camStatus);
+  const tally = { sellable: 0, held: 0, damaged: 0, retake: 0 };
+  const tallyHost = el("p", { class: "muted" });
+  const recent = el("ul", { class: "list-plain" });
+  const drawTally = () => {
+    tallyHost.textContent = "This session: sellable " + tally.sellable + ", held " + tally.held + ", damaged " + tally.damaged + ", retake " + tally.retake;
+  };
+  drawTally();
+
+  let busy = false;
+  let boxBusy = false;
+  let activePhotoUrl = null;
+  let currentDraft = null;
+  let packQueue = [];
+  let queueIndex = 0;
+  let queueTotal = 0;
+  let waitTimer = null;
+
+  const ALLOWED_IMAGE_EXT = /\.(jpe?g|png|webp)$/i;
+  function showScanError(err) {
+    const text = (err && err.message) ? err.message : String(err || "Scan failed.");
+    msgHost.querySelectorAll(".msg.err").forEach((n) => n.remove());
+    msgHost.prepend(el("div", { class: "msg err", role: "alert" }, icon("x"), el("span", { text: "Error: " + text })));
+  }
+
+  function validateScanFiles(files) {
+    if (!files || !files.length) return "Choose at least one photo file first.";
+    for (const f of files) {
+      if (!f || !f.size) {
+        return "The file '" + ((f && f.name) || "upload") + "' is empty (0 bytes). Choose a real pack photo.";
+      }
+      const mime = String(f.type || "").toLowerCase();
+      const name = String(f.name || "");
+      const okMime = !mime || mime === "image/jpeg" || mime === "image/png" || mime === "image/webp";
+      if (!okMime || (mime === "" && name && !ALLOWED_IMAGE_EXT.test(name))) {
+        return "The file '" + (name || "upload") + "' is not a JPEG, PNG, or WebP photo.";
+      }
+    }
+    return null;
+  }
+
+  function stopWaitTimer() {
+    if (waitTimer) { clearInterval(waitTimer); waitTimer = null; }
+  }
+
+  const camScanBtn = el("button", { class: "btn primary", type: "button", text: "Scan with camera  (Space)", disabled: true });
+  const oneFileIn = el("input", { type: "file", accept: "image/jpeg,image/png,image/webp", multiple: true, class: "sr", id: "s2s-one-file", "aria-label": "Upload photo or sides of one pack" });
+  const oneFileBtn = el("button", { class: "btn", type: "button", text: "Upload 1 pack photo(s)", onclick: () => oneFileIn.click() });
+  const manyFileIn = el("input", { type: "file", accept: "image/jpeg,image/png,image/webp", multiple: true, class: "sr", id: "s2s-many-file", "aria-label": "Upload many packs" });
+  const manyFileBtn = el("button", { class: "btn", type: "button", text: "Upload many packs (1 by 1)", onclick: () => manyFileIn.click() });
+  const dropZone = el("div", { class: "drop", tabindex: "0", role: "button", "aria-label": "Drop pack photo(s) here" },
+    el("div", { class: "big" }, icon("upload")),
+    el("strong", { text: "Drop photo(s) here, or click to scan 1 pack" }),
+    el("div", { class: "small", text: "No typing first. Drop 1 photo (or multiple sides of 1 pack), or use the camera or 'Upload many packs'." }));
+
+  function syncTopScanButtons() {
+    const locked = busy || boxBusy;
+    camScanBtn.disabled = locked || !cam.isOn();
+    oneFileBtn.disabled = locked;
+    manyFileBtn.disabled = locked;
+    dropZone.classList.toggle("busy", locked);
+  }
+
+  function setBusy(on, waitText) {
+    stopWaitTimer();
+    busy = on;
+    syncTopScanButtons();
+    if (on) {
+      clearResize();
+      const prefix = String(waitText || "Reading... please wait").replace(/\s*please wait\s*$/i, "").trim() || "Reading...";
+      const statusTitle = el("strong", { text: prefix + " 0 s" });
+      const tStart = Date.now();
+      clear(previewHost).append(el("div", { class: "working", role: "status", "aria-live": "polite" },
+        el("div", { class: "spinner", "aria-hidden": "true" }),
+        el("div", {}, statusTitle,
+          el("div", { class: "small muted", text: "Reading... please wait. Checking photo quality, damage, barcode, and label text (upright and sideways)." }))));
+      waitTimer = setInterval(() => {
+        statusTitle.textContent = prefix + " " + Math.floor((Date.now() - tStart) / 1000) + " s";
+      }, 1000);
+    }
+  }
+
+  async function discardDraft(draftId) {
+    if (!draftId) return;
+    try { await api("/api/scan-to-stock/draft/" + encodeURIComponent(draftId), { method: "DELETE" }); } catch (e) { /* already closed */ }
+  }
+
+  async function callPreview(formData, waitText) {
+    clear(msgHost);
+    setBusy(true, waitText || "Reading... please wait");
+    try {
+      const res = await api("/api/scan-to-stock/preview", { method: "POST", body: formData, timeoutMs: 600000 });
+      const data = await res.json();
+      currentDraft = data;
+      drawPreview(data);
+    } catch (e) {
+      clear(previewHost);
+      showScanError(e);
+      if (queueTotal > 0 && queueIndex + 1 < packQueue.length) {
+        previewHost.append(el("div", { class: "card", style: "margin-top:12px" },
+          el("button", { class: "btn", type: "button", text: "Skip to next pack (" + (queueIndex + 2) + " of " + queueTotal + ")", onclick: () => startQueuePack(queueIndex + 1) })));
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function startSinglePack(blobsOrFiles) {
+    if (busy || boxBusy || !blobsOrFiles || !blobsOrFiles.length) return;
+    const bad = validateScanFiles(blobsOrFiles);
+    if (bad) { clear(msgHost); showScanError(bad); return; }
+    if (currentDraft) { await discardDraft(currentDraft.draft_id); currentDraft = null; }
+    packQueue = []; queueIndex = 0; queueTotal = 0;
+    const fd = new FormData();
+    for (const f of blobsOrFiles) fd.append("files", f, f.name || "scan.jpg");
+    await callPreview(fd, "Reading... please wait");
+  }
+
+  async function startQueuePack(index) {
+    if (index >= packQueue.length) {
+      packQueue = []; queueIndex = 0; queueTotal = 0;
+      clear(previewHost).append(el("div", { class: "msg ok", role: "status" }, icon("check"), "All queued packs have been reviewed."));
+      return;
+    }
+    queueIndex = index;
+    const f = packQueue[index];
+    const fd = new FormData();
+    fd.append("files", f, f.name || "pack.jpg");
+    await callPreview(fd, "Reading pack " + (index + 1) + " of " + queueTotal + "... please wait");
+  }
+
+  function startManyPacks(fileList) {
+    if (busy || boxBusy || !fileList || !fileList.length) return;
+    const arr = Array.from(fileList);
+    const bad = validateScanFiles(arr);
+    if (bad) { clear(msgHost); showScanError(bad); return; }
+    if (arr.length === 1) { startSinglePack(arr); return; }
+    if (currentDraft) { discardDraft(currentDraft.draft_id); currentDraft = null; }
+    packQueue = arr;
+    queueTotal = arr.length;
+    startQueuePack(0);
+  }
+
+  let resizeListener = null;
+  function clearResize() {
+    if (resizeListener) { window.removeEventListener("resize", resizeListener); resizeListener = null; }
+    if (activePhotoUrl) { URL.revokeObjectURL(activePhotoUrl); activePhotoUrl = null; }
+  }
+
+  function drawPreview(data, preserved, dupPrompt) {
+    clearResize();
+    clear(previewHost);
+    boxBusy = false;
+    syncTopScanButtons();
+    const edits = preserved || {};
+    const card = el("div", { class: "card", style: "margin-top:16px" });
+
+    if (queueTotal > 0) {
+      card.append(el("div", { class: "banner" },
+        el("strong", { text: "Pack " + (queueIndex + 1) + " of " + queueTotal + ": " }),
+        "Check the details below and press OK or Cancel to move to the next pack."));
+    }
+
+    // Photos of this pack + Add another side controls
+    const thumbRow = el("div", { class: "row", style: "margin-bottom:10px" },
+      (data.photos || []).map((p) => {
+        const im = el("img", { class: "thumb", alt: "Pack side " + (p.index + 1) });
+        loadImage(im, p.url);
+        return im;
+      }));
+    const addSideIn = el("input", { type: "file", accept: "image/jpeg,image/png,image/webp", class: "sr", "aria-label": "Add another side photo" });
+    const addSideBtn = el("button", { class: "btn", type: "button", text: "Add another side (photo)", onclick: () => addSideIn.click() });
+    const addCamBtn = el("button", { class: "btn", type: "button", text: "Add another side (camera)", disabled: !cam.isOn() });
+    addSideIn.addEventListener("change", async () => {
+      const f = addSideIn.files[0]; addSideIn.value = "";
+      if (!f || busy) return;
+      const bad = validateScanFiles([f]);
+      if (bad) { clear(msgHost); showScanError(bad); return; }
+      const fd = new FormData();
+      fd.append("draft_id", data.draft_id);
+      if (skuSel.value && skuSel.value !== "__NEW__") fd.append("sku", skuSel.value);
+      fd.append("files", f, f.name);
+      await callPreview(fd, "Reading extra photo... please wait");
+    });
+    addCamBtn.addEventListener("click", async () => {
+      if (!cam.isOn() || busy) return;
+      const blob = await cam.grab();
+      if (!blob) return;
+      const fd = new FormData();
+      fd.append("draft_id", data.draft_id);
+      if (skuSel.value && skuSel.value !== "__NEW__") fd.append("sku", skuSel.value);
+      fd.append("files", blob, "side.jpg");
+      await callPreview(fd, "Reading extra camera photo... please wait");
+    });
+
+    // Live verdict + checks host (updates after preview or read-box)
+    const verdictHost = el("div");
+    const confirmBannerHost = el("div");
+    function renderDecision(dec) {
+      clear(verdictHost).append(
+        verdictBox({ outcome: dec.outcome, summary: dec.summary, decision: dec }),
+        el("div", { style: "margin-top:12px" },
+          el("h3", { text: "Checks & reasons" }),
+          reasonsList(dec),
+          checksList(dec)));
+      clear(confirmBannerHost).append(
+        el("div", { class: "banner", style: "margin-top:16px" },
+          el("strong", { text: "Is everything correct? " }),
+          dec.outcome === "RECAPTURE"
+            ? "Photo quality is too poor (RETAKE PHOTO). Cancel and retake, or add a clearer photo above."
+            : "Press OK to save to stock, or Cancel to save nothing."));
+    }
+    renderDecision(data.decision);
+
+    // Interactive large photo viewer with zoom, rotate, and Draw a Box to Read
+    const boxChoices = [
+      ["expiry_date", "Expiry date"],
+      ["mfg_date", "Mfg date"],
+      ["batch", "Batch"],
+      ["mrp", "MRP"],
+      ["barcode", "Barcode"],
+      ["product_name", "Product name"],
+    ];
+    let selectedBoxField = "expiry_date";
+    let activePhotoIdx = 0;
+    let viewerRot = 0;
+    let viewerZoom = 1.0;
+    let photoImg = null;
+    let origW = 0, origH = 0;
+    let dragStart = null, dragNow = null, lastOrigBox = null;
+
+    const fieldBtns = {};
+    const boxFieldRow = el("div", { class: "box-toolbar" },
+      el("span", { class: "small", style: "font-weight:600", text: "1. Choose field:" }),
+      boxChoices.map(([fk, fl]) => {
+        const b = el("button", {
+          class: "btn" + (fk === selectedBoxField ? " active" : ""),
+          type: "button",
+          text: fl,
+          onclick: () => {
+            selectedBoxField = fk;
+            Object.entries(fieldBtns).forEach(([k, btn]) => btn.classList.toggle("active", k === fk));
+          },
+        });
+        fieldBtns[fk] = b;
+        return b;
+      }));
+
+    const photoTabsHost = el("div", { class: "row" });
+    const zoomLabel = el("span", { class: "small muted", text: "100% | 0 deg" });
+    const canvas = el("canvas", { class: "box-canvas", "aria-label": "Large pack photo for drawing a box" });
+    const stageWrap = el("div", { class: "box-stage" }, canvas);
+    const boxStatusHost = el("div");
+    const boxMsgHost = el("div");
+
+    function setBoxBusy(on) {
+      boxBusy = on;
+      syncTopScanButtons();
+      okBtn.disabled = on || busy;
+      cancelBtn.disabled = on || busy;
+      addSideBtn.disabled = on || busy;
+      addCamBtn.disabled = on || busy || !cam.isOn();
+      skuSel.disabled = on || busy;
+      Object.values(fieldBtns).forEach((b) => { b.disabled = on; });
+      clear(boxStatusHost);
+      if (on) {
+        boxStatusHost.append(el("div", { class: "working", role: "status", "aria-live": "polite" },
+          el("div", { class: "spinner", "aria-hidden": "true" }),
+          el("div", {}, el("strong", { text: "Reading box... please wait" }),
+            el("div", { class: "small muted", text: "Cutting and enlarging only the selected box from the full-size photo." }))));
+      }
+    }
+
+    function drawCanvas() {
+      if (!photoImg || !origW || !origH) return;
+      const rot = ((viewerRot % 360) + 360) % 360;
+      const rotW = (rot === 90 || rot === 270) ? origH : origW;
+      const rotH = (rot === 90 || rot === 270) ? origW : origH;
+      const maxW = Math.max(240, (stageWrap.clientWidth || 720) - 20);
+      const baseScale = Math.min(maxW / rotW, 560 / rotH, 2.0);
+      const scale = Math.max(0.1, baseScale * viewerZoom);
+      const dispW = Math.max(1, Math.round(rotW * scale));
+      const dispH = Math.max(1, Math.round(rotH * scale));
+      canvas.width = dispW;
+      canvas.height = dispH;
+      canvas.style.width = dispW + "px";
+      canvas.style.height = dispH + "px";
+      zoomLabel.textContent = Math.round(viewerZoom * 100) + "% | " + rot + " deg";
+
+      const ctx = canvas.getContext("2d");
+      ctx.clearRect(0, 0, dispW, dispH);
+      ctx.save();
+      if (rot === 90) ctx.translate(dispW, 0);
+      else if (rot === 180) ctx.translate(dispW, dispH);
+      else if (rot === 270) ctx.translate(0, dispH);
+      ctx.rotate((rot * Math.PI) / 180);
+      ctx.drawImage(photoImg, 0, 0, origW * scale, origH * scale);
+      ctx.restore();
+
+      let rectBox = null;
+      if (dragStart && dragNow) {
+        rectBox = [
+          Math.min(dragStart[0], dragNow[0]),
+          Math.min(dragStart[1], dragNow[1]),
+          Math.max(dragStart[0], dragNow[0]),
+          Math.max(dragStart[1], dragNow[1]),
+        ];
+      } else if (lastOrigBox) {
+        rectBox = imageBoxToViewerBox(
+          lastOrigBox[0], lastOrigBox[1], lastOrigBox[2], lastOrigBox[3],
+          dispW, dispH, origW, origH, rot
+        );
+      }
+      if (rectBox) {
+        const [rx1, ry1, rx2, ry2] = rectBox;
+        ctx.save();
+        ctx.strokeStyle = "#0b6b77";
+        ctx.lineWidth = 3;
+        ctx.fillStyle = "rgba(11, 107, 119, 0.16)";
+        ctx.fillRect(rx1, ry1, rx2 - rx1, ry2 - ry1);
+        ctx.strokeRect(rx1, ry1, rx2 - rx1, ry2 - ry1);
+        ctx.restore();
+      }
+    }
+
+    async function loadViewerPhoto(idx) {
+      const photos = data.photos || [];
+      if (idx < 0 || idx >= photos.length) return;
+      activePhotoIdx = idx;
+      lastOrigBox = null;
+      dragStart = dragNow = null;
+      clear(photoTabsHost);
+      if (photos.length > 1) {
+        photoTabsHost.append(...photos.map((p) => el("button", {
+          class: "btn" + (p.index === activePhotoIdx ? " active" : ""),
+          type: "button",
+          text: "Side " + (p.index + 1),
+          onclick: () => loadViewerPhoto(p.index),
+        })));
+      }
+      try {
+        const url = await fetchBlobUrl(photos[idx].url);
+        if (activePhotoUrl) URL.revokeObjectURL(activePhotoUrl);
+        activePhotoUrl = url;
+        const im = new Image();
+        im.onload = () => {
+          photoImg = im;
+          origW = im.naturalWidth || photos[idx].width || 1;
+          origH = im.naturalHeight || photos[idx].height || 1;
+          drawCanvas();
+        };
+        im.src = url;
+      } catch (e) {
+        showError(boxMsgHost, e);
+      }
+    }
+
+    resizeListener = () => drawCanvas();
+    window.addEventListener("resize", resizeListener);
+
+    function pointerPos(ev) {
+      const rect = canvas.getBoundingClientRect();
+      return [
+        Math.max(0, Math.min(rect.width, ev.clientX - rect.left)),
+        Math.max(0, Math.min(rect.height, ev.clientY - rect.top)),
+        rect.width,
+        rect.height,
+      ];
+    }
+
+    canvas.addEventListener("pointerdown", (ev) => {
+      if (boxBusy || busy || !photoImg) return;
+      ev.preventDefault();
+      canvas.setPointerCapture(ev.pointerId);
+      const [x, y] = pointerPos(ev);
+      dragStart = [x, y];
+      dragNow = [x, y];
+      drawCanvas();
+    });
+    canvas.addEventListener("pointermove", (ev) => {
+      if (!dragStart) return;
+      const [x, y] = pointerPos(ev);
+      dragNow = [x, y];
+      drawCanvas();
+    });
+    async function finishDrag(ev) {
+      if (!dragStart) return;
+      const [x2, y2, viewW, viewH] = pointerPos(ev);
+      const [x1, y1] = dragStart;
+      dragStart = null; dragNow = null;
+      if (Math.abs(x2 - x1) < 5 || Math.abs(y2 - y1) < 5 || viewW <= 0 || viewH <= 0) {
+        drawCanvas();
+        clear(boxMsgHost).append(el("div", { class: "msg info", text: "Drag a larger box around the text or barcode." }));
+        return;
+      }
+      const rot = ((viewerRot % 360) + 360) % 360;
+      const imgBox = viewerBoxToImageBox(x1, y1, x2, y2, viewW, viewH, origW, origH, rot);
+      lastOrigBox = imgBox;
+      drawCanvas();
+
+      clear(boxMsgHost);
+      setBoxBusy(true);
+      try {
+        const rb = await sendJson("/api/scan-to-stock/read-box", "POST", {
+          draft_id: data.draft_id,
+          photo_index: activePhotoIdx,
+          field: selectedBoxField,
+          box: imgBox,
+          rotation_deg: rot,
+          normalized: false,
+          sku: skuSel.value && skuSel.value !== "__NEW__" ? skuSel.value : null,
+        }, 90000);
+        applyBoxResultToForm(rb);
+      } catch (e) {
+        showError(boxMsgHost, e);
+      } finally {
+        setBoxBusy(false);
+      }
+    }
+    canvas.addEventListener("pointerup", finishDrag);
+    canvas.addEventListener("pointercancel", () => { dragStart = dragNow = null; drawCanvas(); });
+
+    const viewerTools = el("div", { class: "box-toolbar" },
+      el("span", { class: "small", style: "font-weight:600", text: "Zoom & rotate:" }),
+      el("button", { class: "btn", type: "button", text: "Zoom +", onclick: () => { viewerZoom = Math.min(5.0, viewerZoom + 0.35); drawCanvas(); } }),
+      el("button", { class: "btn", type: "button", text: "Zoom -", onclick: () => { viewerZoom = Math.max(0.5, viewerZoom - 0.35); drawCanvas(); } }),
+      el("button", { class: "btn", type: "button", text: "Reset", onclick: () => { viewerZoom = 1.0; viewerRot = 0; drawCanvas(); } }),
+      el("button", { class: "btn", type: "button", text: "Rotate 90 L", onclick: () => { viewerRot = (viewerRot + 270) % 360; drawCanvas(); } }),
+      el("button", { class: "btn", type: "button", text: "Rotate 90 R", onclick: () => { viewerRot = (viewerRot + 90) % 360; drawCanvas(); } }),
+      el("button", { class: "btn", type: "button", text: "Rotate 180", onclick: () => { viewerRot = (viewerRot + 180) % 360; drawCanvas(); } }),
+      zoomLabel);
+
+    const boxSection = el("div", { class: "card", style: "margin-top:14px;background:var(--soft)" },
+      el("h3", { text: "Draw a box to read (mouse or touch)" }),
+      el("p", { class: "small muted", text: "2. Rotate/zoom if needed, then drag a box around just that field. Only that box is cut and enlarged from the full photo." }),
+      photoTabsHost,
+      boxFieldRow,
+      viewerTools,
+      stageWrap,
+      boxStatusHost,
+      boxMsgHost);
+
+    card.append(
+      el("div", { class: "card-head" },
+        el("h2", { text: "Check result & pack details (" + data.photo_count + " photo" + (data.photo_count === 1 ? "" : "s") + ")" }),
+        el("div", { class: "row" }, addSideBtn, addCamBtn, addSideIn)),
+      thumbRow,
+      verdictHost,
+      boxSection);
+
+    // Product match / pick / new product
+    const prodOpts = [
+      el("option", { value: "__NEW__", text: "+ Create new product (pre-filled)" }),
+      ...products.map((p) => el("option", { value: p.sku, text: p.sku + " - " + p.name + (p.approved === false ? " (awaiting approval)" : "") })),
+    ];
+    const skuSel = el("select", { id: "s2s-sku" }, prodOpts);
+    if (edits.skuChoice) skuSel.value = edits.skuChoice;
+    else if (data.matched_product) skuSel.value = data.matched_product.sku;
+    else skuSel.value = "__NEW__";
+
+    const newSku = el("input", { type: "text", id: "s2s-new-sku", value: edits.newSku !== undefined ? edits.newSku : (data.new_product_prefill.sku || ""), placeholder: "e.g. DOLO-650", maxlength: "64" });
+    const newName = el("input", { type: "text", id: "s2s-new-name", value: edits.newName !== undefined ? edits.newName : (data.new_product_prefill.name || ""), placeholder: "Product name", maxlength: "200" });
+    const newGtin = el("input", { type: "text", id: "s2s-new-gtin", value: edits.newGtin !== undefined ? edits.newGtin : (data.new_product_prefill.gtin || ""), placeholder: "8/12/13/14-digit barcode (optional)", maxlength: "14" });
+    const newPack = el("select", { id: "s2s-new-pack" }, ["", "blister_strip", "carton", "bottle"].map((v) => el("option", { value: v, text: v || "not set" })));
+    if (edits.newPack) newPack.value = edits.newPack;
+    const newBrand = el("input", { type: "text", id: "s2s-new-brand", value: edits.newBrand || "", maxlength: "120" });
+    const newQty = el("input", { type: "text", id: "s2s-new-qty", value: edits.newQty || "", placeholder: "e.g. 10 tablets", maxlength: "64" });
+    newName.addEventListener("input", () => { newName.dataset.edited = "1"; });
+    newGtin.addEventListener("input", () => { newGtin.dataset.edited = "1"; });
+
+    const newProdBox = el("div", { class: "card", style: "margin-top:10px;background:var(--soft)" },
+      el("h3", { text: "New product details (pre-filled)" }),
+      data.suggested_name ? el("p", { class: "small muted", text: "Name suggested from label: '" + data.suggested_name + "' (suggestion only - check before saving)." }) : null,
+      el("div", { class: "grid cols-3" },
+        el("div", {}, el("label", { for: "s2s-new-sku", text: "SKU code *" }), newSku),
+        el("div", {}, el("label", { for: "s2s-new-name", text: "Product name *" }), newName),
+        el("div", {}, el("label", { for: "s2s-new-gtin", text: "Barcode (GTIN)" }), newGtin),
+        el("div", {}, el("label", { for: "s2s-new-pack", text: "Pack type" }), newPack),
+        el("div", {}, el("label", { for: "s2s-new-brand", text: "Brand" }), newBrand),
+        el("div", {}, el("label", { for: "s2s-new-qty", text: "Net quantity" }), newQty)),
+      el("p", { class: "small muted", text: "Requires expiry date, mfg date, batch, and MRP. New products and their stock stay held until a supervisor presses Approve. A read MRP is not an exact value until approved." }));
+
+    const syncNewVisibility = () => { newProdBox.hidden = skuSel.value !== "__NEW__"; };
+    syncNewVisibility();
+    skuSel.addEventListener("change", async () => {
+      syncNewVisibility();
+      if (skuSel.value !== "__NEW__" && !busy && !boxBusy) {
+        const fd = new FormData();
+        fd.append("draft_id", data.draft_id);
+        fd.append("sku", skuSel.value);
+        await callPreview(fd, "Checking against " + skuSel.value + "... please wait");
+      }
+    });
+
+    const matchBannerHost = el("div");
+    function renderMatchBanner(mp) {
+      clear(matchBannerHost).append(mp
+        ? el("div", { class: "msg ok" }, icon("check"), "Matched product by barcode: " + mp.name + " (" + mp.sku + ")")
+        : el("div", { class: "msg info" }, icon("question"), "No existing product matched by barcode. Pick a product below or fill in the new product form."));
+    }
+    renderMatchBanner(data.matched_product);
+
+    card.append(el("h3", { style: "margin-top:16px", text: "Product" }), matchBannerHost, el("label", { for: "s2s-sku", text: "Choose product or create new" }), skuSel, newProdBox);
+
+    // Extracted field inputs with crop + confirmed / please check / not found + conflict choices + typed badge
+    const fieldDefs = [
+      ["barcode", "Barcode", "text", "8/12/13/14-digit GTIN"],
+      ["batch", "Batch", "text", "Batch code"],
+      ["mfg_date", "Manufacture date", "date", ""],
+      ["expiry_date", "Expiry date", "date", ""],
+      ["mrp", "MRP (Rs.)", "text", "e.g. 45.00"],
+    ];
+    const inputs = {};
+    const fieldCells = {};
+    const nameCropCell = el("td", { class: "small muted", text: "-" });
+    const nameStatusCell = el("td", {}, el("span", { class: "badge plain" }, icon("question"), "Suggestion only"));
+    const nameValCell = el("td", {}, el("span", { text: data.suggested_name || "not found" }));
+    const tableRows = [
+      el("tr", {}, el("td", { text: "Product name (suggestion only)" }), nameCropCell, nameStatusCell, nameValCell),
+    ];
+
+    function renderFieldCell(key, fs, conflictChoices) {
+      const cell = fieldCells[key];
+      if (!cell) return;
+      clear(cell.crop);
+      if (fs.crop_url) {
+        const cImg = el("img", { class: "crop", alt: key + " crop" });
+        loadImage(cImg, fs.crop_url);
+        cell.crop.append(cImg);
+      } else {
+        cell.crop.append(el("span", { class: "small muted", text: "no crop" }));
+      }
+      clear(cell.status);
+      cell.status.append(fieldStatusBadge(fs.status));
+      if (fs.reason) cell.status.append(el("div", { class: "small muted", text: fs.reason }));
+      if (conflictChoices && conflictChoices.length) {
+        cell.status.append(el("div", { class: "row", style: "margin-top:6px" },
+          conflictChoices.map((ch) => el("button", {
+            class: "btn",
+            type: "button",
+            onclick: () => {
+              inputs[key].value = ch;
+              cell.markTyped("Chosen from conflicting values (not confirmed - pack stays held)");
+              if (key === "barcode" && skuSel.value === "__NEW__" && !newGtin.dataset.edited) newGtin.value = ch;
+            },
+          }, icon("check"), "Use " + ch))));
+      }
+    }
+
+    for (const [key, label, itype, ph] of fieldDefs) {
+      const f = data.fields[key] || { value: null, status: "not_found", reason: null, crop_url: null };
+      const cropCell = el("td");
+      const statusCell = el("td");
+      const val = edits[key] !== undefined ? edits[key] : (f.value || "");
+      const inp = el("input", { type: itype, id: "s2s-f-" + key, value: val, placeholder: ph });
+      if (key === "mrp") inp.setAttribute("inputmode", "decimal");
+      const typedNote = el("div", { style: "margin-top:4px" });
+      const markTyped = (msg) => {
+        clear(typedNote).append(el("span", { class: "badge REVIEW" }, icon("question"), msg || "Typed by hand (not confirmed - pack stays held)"));
+      };
+      const clearTyped = () => { clear(typedNote); };
+      inp.addEventListener("input", () => {
+        markTyped("Typed by hand (not confirmed - pack stays held)");
+        if (key === "barcode" && skuSel.value === "__NEW__" && !newGtin.dataset.edited) {
+          newGtin.value = inp.value.trim();
+        }
+      });
+      inputs[key] = inp;
+      fieldCells[key] = { crop: cropCell, status: statusCell, typedNote, markTyped, clearTyped };
+      renderFieldCell(key, f, null);
+      tableRows.push(el("tr", {},
+        el("td", {}, el("label", { for: "s2s-f-" + key, style: "margin:0", text: label })),
+        cropCell,
+        statusCell,
+        el("td", {}, inp, typedNote)));
+    }
+
+    function applyBoxResultToForm(rb) {
+      data.decision = rb.decision;
+      data.suggested_name = rb.suggested_name;
+      data.matched_product = rb.matched_product;
+      renderDecision(rb.decision);
+
+      const secText = Number(rb.elapsed_seconds || 0).toFixed(2) + " s";
+      const engText = (rb.engine_readings || []).map((e) => e.engine + ": '" + e.text + "' (" + e.confidence.toFixed(2) + ")").join(" | ");
+      clear(boxMsgHost).append(el("div", { class: "msg " + (rb.field_state.status === "confirmed" ? "ok" : "info"), role: "status" },
+        icon(rb.field_state.status === "confirmed" ? "check" : "question"),
+        "Box read for " + rb.field.replace("_", " ") + " took " + secText + (engText ? " (" + engText + ")" : "") + "."));
+
+      if (rb.field === "product_name") {
+        clear(nameCropCell);
+        if (rb.field_state.crop_url) {
+          const nc = el("img", { class: "crop", alt: "Product name crop" });
+          loadImage(nc, rb.field_state.crop_url);
+          nameCropCell.append(nc);
+        } else {
+          nameCropCell.textContent = "-";
+        }
+        clear(nameValCell);
+        if (rb.conflict && rb.choices && rb.choices.length) {
+          nameValCell.append(el("div", { class: "row" }, rb.choices.map((ch) => el("button", {
+            class: "btn", type: "button",
+            onclick: () => {
+              if (!newName.dataset.edited) newName.value = ch;
+              clear(nameValCell).append(el("span", { text: ch }), " ", el("span", { class: "badge REVIEW" }, icon("question"), "Chosen (suggestion only)"));
+            },
+          }, icon("check"), "Use " + ch))));
+        } else {
+          nameValCell.append(el("span", { text: rb.field_state.value || "not found" }));
+          if (rb.field_state.value && skuSel.value === "__NEW__" && !newName.dataset.edited) {
+            newName.value = rb.field_state.value;
+          }
+        }
+        return;
+      }
+
+      data.fields[rb.field] = rb.field_state;
+      renderFieldCell(rb.field, rb.field_state, rb.conflict ? rb.choices : null);
+      if (rb.conflict) {
+        inputs[rb.field].value = "";
+        fieldCells[rb.field].markTyped("Conflict found - pick one above or type (pack stays held)");
+      } else if (rb.field_state.value !== null && rb.field_state.value !== undefined) {
+        inputs[rb.field].value = rb.field_state.value;
+        if (rb.field_state.status === "confirmed") fieldCells[rb.field].clearTyped();
+        if (rb.field === "barcode" && skuSel.value === "__NEW__" && !newGtin.dataset.edited) {
+          newGtin.value = rb.field_state.value;
+        }
+      }
+      if (rb.field === "barcode" && rb.matched_product) {
+        renderMatchBanner(rb.matched_product);
+        if (skuSel.value === "__NEW__") {
+          skuSel.value = rb.matched_product.sku;
+          syncNewVisibility();
+        }
+      }
+    }
+
+    card.append(
+      el("h3", { style: "margin-top:16px", text: "Values read from pack (edit any value if needed)" }),
+      el("div", { class: "tablewrap" },
+        el("table", {},
+          el("thead", {}, el("tr", {}, ["Field", "Photo crop", "Status", "Value"].map((t) => el("th", { text: t })))),
+          el("tbody", {}, tableRows))));
+
+    // Confirmation bar: Is everything correct? OK / Cancel
+    const actionMsg = el("div");
+    const okBtn = el("button", { class: "btn primary", type: "button" }, icon("check"), "OK - Save to stock");
+    const cancelBtn = el("button", { class: "btn", type: "button" }, icon("x"), "Cancel");
+
+    async function doConfirm(confirmDuplicate) {
+      clear(actionMsg);
+      const isNew = skuSel.value === "__NEW__";
+      if (isNew) {
+        if (!newSku.value.trim() || !newName.value.trim()) {
+          actionMsg.append(el("div", { class: "msg err", role: "alert", text: "Enter both a SKU code and a product name for the new product." }));
+          return;
+        }
+      }
+      okBtn.disabled = true; cancelBtn.disabled = true;
+      setBusy(true, "Saving to stock... please wait");
+      let advanceQueue = false;
+      try {
+        const payload = {
+          draft_id: data.draft_id,
+          sku: isNew ? null : skuSel.value,
+          create_product: isNew ? {
+            sku: newSku.value.trim(),
+            name: newName.value.trim(),
+            gtin: newGtin.value.trim() || null,
+            pack_type: newPack.value || null,
+            brand: newBrand.value.trim() || null,
+            net_quantity: newQty.value.trim() || null,
+          } : null,
+          barcode: inputs.barcode.value.trim() || null,
+          batch: inputs.batch.value.trim() || null,
+          mfg_date: inputs.mfg_date.value || null,
+          expiry_date: inputs.expiry_date.value || null,
+          mrp: inputs.mrp.value.trim() || null,
+          confirm_duplicate: Boolean(confirmDuplicate),
+        };
+        const saved = await sendJson("/api/scan-to-stock/confirm", "POST", payload, 120000);
+        currentDraft = null;
+        clearResize();
+        if (isNew) products = await getJson("/api/products");
+        const tKey = saved.stock_item ? saved.stock_item.status : "retake";
+        if (tKey in tally) tally[tKey] += 1;
+        drawTally();
+        recent.prepend(el("li", {},
+          saved.stock_item ? statusBadge(saved.stock_item) : el("span", { class: "badge RECAPTURE" }, icon("retake"), "RETAKE"),
+          el("span", { text: saved.product.name + " (" + saved.product.sku + ")" }),
+          el("a", { href: "#/inspection/" + saved.inspection.id, text: "#" + saved.inspection.id }),
+          el("span", { class: "small muted", text: saved.stock_message })));
+        while (recent.children.length > 10) recent.lastChild.remove();
+        refreshBellBadge();
+        clear(previewHost);
+        clear(savedHost).append(el("div", { class: "msg ok", role: "status" }, icon("check"),
+          "Saved " + saved.product.name + ": " + saved.stock_message));
+        if (queueTotal > 0) advanceQueue = true;
+      } catch (e) {
+        const snapshot = {
+          skuChoice: skuSel.value,
+          newSku: newSku.value, newName: newName.value, newGtin: newGtin.value,
+          newPack: newPack.value, newBrand: newBrand.value, newQty: newQty.value,
+          barcode: inputs.barcode.value, batch: inputs.batch.value,
+          mfg_date: inputs.mfg_date.value, expiry_date: inputs.expiry_date.value, mrp: inputs.mrp.value,
+        };
+        if (e.code === "duplicate_scan") {
+          drawPreview(data, snapshot, e.message);
+          return;
+        }
+        drawPreview(data, snapshot);
+        showError(previewHost, e);
+      } finally {
+        setBusy(false);
+      }
+      if (advanceQueue) startQueuePack(queueIndex + 1);
+    }
+
+    okBtn.addEventListener("click", () => doConfirm(false));
+    cancelBtn.addEventListener("click", async () => {
+      if (busy || boxBusy) return;
+      await discardDraft(data.draft_id);
+      currentDraft = null;
+      clearResize();
+      clear(previewHost);
+      clear(savedHost).append(el("div", { class: "msg info", role: "status" }, icon("dash"), "Cancelled. Nothing was saved to products or stock."));
+      if (queueTotal > 0) startQueuePack(queueIndex + 1);
+    });
+
+    card.append(confirmBannerHost, actionMsg, el("div", { class: "row" }, okBtn, cancelBtn));
+    previewHost.append(card);
+    if (dupPrompt) {
+      const dupCard = el("div", { class: "verdict REVIEW", style: "margin-top:12px" },
+        el("div", { class: "word", text: "DUPLICATE SCAN?" }),
+        el("div", { class: "why", text: dupPrompt }),
+        el("div", { class: "row", style: "margin-top:10px" },
+          el("button", { class: "btn primary", type: "button", text: "Confirm - add anyway", onclick: () => doConfirm(true) }),
+          el("button", { class: "btn", type: "button", text: "Keep editing", onclick: () => dupCard.remove() })));
+      previewHost.prepend(dupCard);
+    }
+    loadViewerPhoto(0);
+    previewHost.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  async function scanFromCam() {
+    if (!cam.isOn() || busy || boxBusy) return;
+    const blob = await cam.grab();
+    if (blob) startSinglePack([blob]);
+  }
+  cam.onChange(() => { syncTopScanButtons(); });
+  camScanBtn.addEventListener("click", scanFromCam);
+  oneFileIn.addEventListener("change", () => {
+    const fs = Array.from(oneFileIn.files || []);
+    oneFileIn.value = "";
+    if (fs.length) startSinglePack(fs);
+  });
+  manyFileIn.addEventListener("change", () => {
+    const fs = Array.from(manyFileIn.files || []);
+    manyFileIn.value = "";
+    if (fs.length) startManyPacks(fs);
+  });
+  dropZone.addEventListener("click", () => oneFileIn.click());
+  dropZone.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); oneFileIn.click(); } });
+  ["dragenter", "dragover"].forEach((t) => dropZone.addEventListener(t, (e) => { e.preventDefault(); dropZone.classList.add("over"); }));
+  ["dragleave", "drop"].forEach((t) => dropZone.addEventListener(t, (e) => { e.preventDefault(); dropZone.classList.remove("over"); }));
+  dropZone.addEventListener("drop", (e) => startSinglePack(Array.from(e.dataTransfer.files || [])));
+  const key = (e) => {
+    const tag = document.activeElement ? document.activeElement.tagName : "";
+    if (e.code === "Space" && !/^(INPUT|SELECT|TEXTAREA|BUTTON|SUMMARY)$/.test(tag)) {
+      e.preventDefault(); scanFromCam();
+    }
+  };
+  document.addEventListener("keydown", key);
+  state.cleanup = () => { stopWaitTimer(); clearResize(); cam.stop(); document.removeEventListener("keydown", key); if (currentDraft) discardDraft(currentDraft.draft_id); };
+
+  host.append(
+    el("div", { class: "grid cols-2" },
+      el("div", { class: "card" },
+        el("h1", { text: "Scan to Stock" }),
+        el("p", { class: "muted", text: "Upload pack photo(s) or use the camera first. The system reads the barcode, dates, batch, MRP, and checks damage, then asks you to confirm." }),
+        dropZone,
+        el("div", { class: "row", style: "margin-top:12px" }, oneFileBtn, manyFileBtn, oneFileIn, manyFileIn),
+        el("div", { style: "margin-top:14px" }, cam.view), camStatus,
+        el("div", { class: "row", style: "margin-top:12px" }, cam.startBtn, camScanBtn, cam.stopBtn)),
+      el("div", {},
+        msgHost,
+        savedHost,
+        el("div", { class: "card" }, el("h2", { text: "This session" }), tallyHost, recent))),
+    previewHost);
+}
+
+// ---------------------------------------------------------------- inventory
+async function renderInventory(mode) {
+  const onlyReminders = mode === "reminders";
+  const host = el("div");
+  clear($app).append(shell(onlyReminders ? "#/reminders" : "#/inventory", host));
+  const remHost = el("div"), alertsHost = el("div"), sumHost = el("div"), sellHost = el("div"), itemsHost = el("div"), editor = el("div"), sellMsg = el("div");
+  const filter = { sku: "", status: "" };
+  let products = [];
+
+  const DONE_ACTIONS = [
+    ["removed_from_shelf", "Removed from shelf"],
+    ["sold_at_discount", "Sold at discount"],
+    ["returned_to_supplier", "Returned to supplier"],
+    ["other", "Other (note required)"],
+  ];
+
+  async function loadReminders() {
+    clear(remHost);
+    try {
+      const r = await getJson("/api/reminders");
+      const bell = document.getElementById("nav-bell");
+      if (bell) {
+        const cn = bell.querySelector(".bell-count");
+        if (cn) cn.textContent = String(r.open_count || 0);
+        bell.classList.toggle("alert", (r.open_count || 0) > 0);
+      }
+      const card = el("div", { class: "card" }, el("h2", { text: "Expiry reminders" }));
+      if (r.open_count > 0) {
+        card.append(el("div", { class: "banner" },
+          el("strong", { text: r.open_count + " open reminder task(s): " }),
+          "sellable packs are close to expiry or already expired. Reminders only show while the app is open (no email or SMS)."));
+      }
+      const ctrlRow = el("div", { class: "row", style: "margin-bottom:10px" },
+        el("span", { class: "small muted", text: "Open: " + r.open_count + " | Snoozed: " + r.snoozed_count + " | Done: " + r.done_count }),
+        el("span", { class: "badge plain", text: "Held packs with an unknown or unconfirmed expiry: " + r.held_unconfirmed_expiry_count }));
+      if (typeof Notification !== "undefined" && Notification.permission !== "granted") {
+        const notifBtn = el("button", { class: "btn", type: "button", text: "Turn on notifications", onclick: async () => {
+          const perm = await Notification.requestPermission();
+          if (perm === "granted") {
+            store.del("pv_notified_day");
+            maybeNotifyReminders(r);
+            loadReminders();
+          }
+        } });
+        ctrlRow.append(notifBtn);
+      }
+      card.append(ctrlRow);
+
+      if (state.role === "supervisor" && products.length) {
+        const msgW = el("div");
+        const pSel = el("select", { id: "rem-sku" }, products.map((p) => el("option", { value: p.sku, text: p.name + " (" + (p.reminder_days || 7) + "d)" })));
+        const dIn = el("input", { type: "number", id: "rem-days", min: "1", max: "365", step: "1", value: String(products[0].reminder_days || 7) });
+        pSel.addEventListener("change", () => {
+          const found = products.find((p) => p.sku === pSel.value);
+          dIn.value = String((found && found.reminder_days) || 7);
+        });
+        const wBtn = el("button", { class: "btn", type: "button", text: "Save reminder window", onclick: async () => {
+          clear(msgW);
+          try {
+            const days = Math.min(365, Math.max(1, parseInt(dIn.value, 10) || 7));
+            await sendJson("/api/products/" + encodeURIComponent(pSel.value) + "/reminder-days", "PATCH", { reminder_days: days });
+            products = await getJson("/api/products");
+            refresh();
+          } catch (e) { showError(msgW, e); }
+        } });
+        card.append(msgW, el("div", { class: "row", style: "margin:8px 0 12px;align-items:end" },
+          el("div", {}, el("label", { for: "rem-sku", text: "Product reminder window" }), pSel),
+          el("div", {}, el("label", { for: "rem-days", text: "Days before expiry" }), dIn),
+          wBtn));
+      }
+
+      if (!r.items.length) {
+        card.append(empty("bell", "No expiry reminder tasks", "Sellable packs that come within their reminder window (7 days by default) appear here."));
+      } else {
+        const tMsg = el("div");
+        card.append(tMsg, el("div", { class: "tablewrap" }, el("table", {},
+          el("thead", {}, el("tr", {}, ["Product", "Batch", "Expiry", "Days left", "Qty", "Status", "Actions"].map((t) => el("th", { text: t })))),
+          el("tbody", {}, r.items.map((item) => {
+            const actSel = el("select", { "aria-label": "Action for reminder #" + item.id },
+              DONE_ACTIONS.map(([v, t]) => el("option", { value: v, text: t })));
+            const noteIn = el("input", { type: "text", placeholder: "note (required for Other)", value: item.note || "" });
+            const snoozeBtn = el("button", { class: "btn", type: "button", text: "Snooze 1d", onclick: async () => {
+              clear(tMsg);
+              try { await sendJson("/api/reminders/" + item.id + "/snooze", "POST", { days: 1, note: noteIn.value }); refresh(); }
+              catch (e) { showError(tMsg, e); }
+            } });
+            const doneBtn = el("button", { class: "btn primary", type: "button", text: "Done", onclick: async () => {
+              clear(tMsg);
+              try { await sendJson("/api/reminders/" + item.id + "/done", "POST", { action: actSel.value, note: noteIn.value }); refresh(); }
+              catch (e) { showError(tMsg, e); }
+            } });
+            const leftNode = item.expired
+              ? el("span", {}, el("span", { class: "badge FAIL", text: "EXPIRED" }), " " + Math.abs(item.days_left) + "d ago")
+              : el("span", { text: String(item.days_left) });
+            const stText = item.status === "snoozed" ? "snoozed until " + item.snoozed_until : item.status === "done" ? "done (" + (item.action || "") + ")" : "open";
+            return el("tr", {},
+              el("td", { text: item.product_name + " (" + item.sku + ")" }),
+              el("td", { text: item.batch || "-" }),
+              el("td", { text: item.expiry_date || "-" }),
+              el("td", {}, leftNode),
+              el("td", { text: String(item.quantity) }),
+              el("td", {}, el("div", { text: stText }),
+                item.audit && item.audit.length ? el("div", { class: "small muted", text: "Last: " + item.audit[item.audit.length - 1].action + " by " + item.audit[item.audit.length - 1].user }) : null),
+              el("td", {}, item.status === "done" ? el("span", { class: "small muted", text: item.note || "Closed" }) : el("div", { class: "row" }, actSel, noteIn, snoozeBtn, doneBtn)));
+          })))));
+      }
+      remHost.append(card);
+    } catch (e) { showError(remHost, e); }
+  }
+
+  function alertSection(title, rows, line) {
+    if (!rows.length) return null;
+    return [el("h3", { text: title }), el("ul", { class: "alertlist" }, rows.map((r) => el("li", { text: line(r) })))];
+  }
+  async function loadAlerts() {
+    clear(alertsHost);
+    try {
+      const a = await getJson("/api/stock/alerts?near_days=30");
+      const parts = [
+        alertSection("Expired - blocked from sale", a.expired, (r) => r.name + ", batch " + (r.batch || "unknown") + ", expired " + r.expiry_date + " - " + r.count + " pack(s)"),
+        alertSection("Expiring within " + a.near_days + " days", a.near_expiry, (r) => r.name + ", batch " + (r.batch || "unknown") + ", expires " + r.expiry_date + " (" + r.days_left + " days) - " + r.count + " pack(s)"),
+        alertSection("Low stock", a.low_stock, (r) => r.name + ": " + r.available + " sellable, warning level " + r.level),
+        a.held ? [el("h3", { text: "Waiting for a person" }), el("p", {}, a.held + " pack(s) are held because something was unsure. ", el("a", { href: "#/review", text: "Open the review queue." }), " Missing details can also be corrected in the table below.")] : null,
+      ].filter(Boolean);
+      alertsHost.append(el("div", { class: "card" }, el("h2", { text: "Alerts" }), as_of(a.as_of), parts.length ? parts : el("p", { class: "muted", text: "Nothing needs attention." })));
+    } catch (e) { showError(alertsHost, e); }
+  }
+  const as_of = (d) => el("p", { class: "small muted", text: "As of " + d });
+  async function loadSummary() {
+    clear(sumHost);
+    try {
+      const s = await getJson("/api/stock/summary");
+      sumHost.append(el("div", { class: "card" }, el("h2", { text: "Stock by product" }),
+        s.products.length ? el("div", { class: "tablewrap" }, el("table", {},
+          el("thead", {}, el("tr", {}, ["Product", "Sellable", "Expired", "Held", "Damaged", "Sold", "Nearest expiry"].map((t) => el("th", { text: t })))),
+          el("tbody", {}, s.products.map((r) => el("tr", {}, el("td", { text: r.name + " (" + r.sku + ")" }), el("td", { text: String(r.sellable) }), el("td", { text: String(r.expired) }), el("td", { text: String(r.held) }),
+            el("td", { text: String(r.damaged) }), el("td", { text: String(r.sold) }), el("td", { text: r.nearest_expiry || "-" })))))) : el("p", { class: "muted", text: "No packs in stock yet. Use the Stock in page." })));
+    } catch (e) { showError(sumHost, e); }
+  }
+  function drawSell() {
+    clear(sellHost);
+    const sel = el("select", { id: "sell-sku" }, products.map((p) => el("option", { value: p.sku, text: p.sku + " - " + p.name })));
+    const qty = el("input", { type: "number", id: "sell-qty", min: "1", max: "10000", step: "1", value: "1" });
+    const btn = el("button", { class: "btn primary", type: "button", text: "Sell", onclick: async () => {
+      clear(sellMsg); btn.disabled = true;
+      try {
+        const out = await sendJson("/api/stock/sell", "POST", { sku: sel.value, quantity: parseInt(qty.value, 10) || 0 });
+        sellMsg.append(el("div", { class: "msg ok", role: "status" }, "Sold " + out.sold.length + " pack(s), earliest expiry first: ",
+          out.sold.map((i, n) => (n ? "; " : "") + "batch " + (i.batch || "unknown") + " exp " + i.expiry_date)));
+        refresh();
+      } catch (e) { showError(sellMsg, e); }
+      btn.disabled = false;
+    } });
+    sellHost.append(el("div", { class: "card" }, el("h2", { text: "Sell" }),
+      el("p", { class: "small muted", text: "The packs that expire first are sold first. Expired, held, damaged and expiry-unknown packs are never sold." }), sellMsg,
+      el("div", { class: "row", style: "align-items:end" }, el("div", {}, el("label", { for: "sell-sku", text: "Product" }), sel), el("div", {}, el("label", { for: "sell-qty", text: "How many" }), qty), btn)));
+  }
+  async function loadItems() {
+    clear(itemsHost);
+    try {
+      const q = new URLSearchParams({ limit: "100" });
+      if (filter.sku) q.set("sku", filter.sku);
+      if (filter.status) q.set("status", filter.status);
+      const out = await getJson("/api/stock?" + q.toString());
+      const skuSel = el("select", { id: "f-sku", "aria-label": "Filter by product" }, el("option", { value: "", text: "All products" }), products.map((p) => el("option", { value: p.sku, text: p.name })));
+      skuSel.value = filter.sku;
+      const stSel = el("select", { id: "f-status", "aria-label": "Filter by state" }, el("option", { value: "", text: "All states" }), Object.entries(STATUS_LABEL).map(([v, t]) => el("option", { value: v, text: t })));
+      stSel.value = filter.status;
+      const apply = () => { filter.sku = skuSel.value; filter.status = stSel.value; loadItems(); };
+      skuSel.addEventListener("change", apply); stSel.addEventListener("change", apply);
+      const names = Object.fromEntries(products.map((p) => [p.sku, p.name]));
+      const prodBySku = Object.fromEntries(products.map((p) => [p.sku, p]));
+      itemsHost.append(el("div", { class: "card" }, el("h2", { text: "All packs" }), el("div", { class: "row" }, skuSel, stSel),
+        el("p", { class: "small muted", text: "Showing " + out.items.length + " of " + out.total + " (newest first)." }),
+        out.items.length ? el("div", { class: "tablewrap" }, el("table", {},
+          el("thead", {}, el("tr", {}, ["#", "Product", "Batch", "Expiry", "Made", "MRP", "State", ""].map((t) => el("th", { text: t })))),
+          el("tbody", {}, out.items.map((i) => {
+            const canApprove = state.role === "supervisor" && i.needs_approval && i.status === "held" && !i.expired;
+            return el("tr", {}, el("td", { text: String(i.id) }), el("td", { text: names[i.sku] || i.sku }), el("td", { text: i.batch || "-" }), el("td", { text: i.expiry_date || "-" }),
+              el("td", { text: i.mfg_date || "-" }), el("td", { text: i.mrp || "-" }),
+              el("td", {}, statusBadge(i),
+                i.needs_approval ? el("div", { class: "small", style: "margin-top:4px" }, el("span", { class: "badge REVIEW" }, icon("eye"), "Needs approval")) : null,
+                i.approved_by ? el("div", { class: "small muted", text: "Approved by " + i.approved_by }) : null),
+              el("td", {}, el("div", { class: "row" },
+                canApprove ? el("button", { class: "btn primary", type: "button", text: "Approve", onclick: () => openApprove(i, prodBySku[i.sku]) }) : null,
+                i.status !== "sold" ? el("button", { class: "btn", type: "button", text: "Edit", onclick: () => openEditor(i) }) : null)));
+          })))) : el("p", { class: "muted", text: "No packs match." })));
+    } catch (e) { showError(itemsHost, e); }
+  }
+  function openApprove(item, prod) {
+    const msg = el("div");
+    const noteIn = el("input", { type: "text", id: "ap-note", placeholder: "Approval note (optional)", maxlength: "1000" });
+    const setMrpChk = el("input", { type: "checkbox", id: "ap-mrp" });
+    const showMrpOpt = prod && prod.approved === false && item.mrp;
+    const go = el("button", { class: "btn primary", type: "button", text: "Confirm Approve", onclick: async () => {
+      clear(msg); go.disabled = true;
+      try {
+        const body = { note: noteIn.value.trim(), expected_mrp: (showMrpOpt && setMrpChk.checked) ? item.mrp : null };
+        await sendJson("/api/stock/" + item.id + "/approve", "POST", body);
+        products = await getJson("/api/products");
+        clear(editor); refresh(); refreshBellBadge();
+      } catch (e) { showError(msg, e); go.disabled = false; }
+    } });
+    clear(editor).append(el("div", { class: "card" },
+      el("h2", { text: "Supervisor Approve: pack #" + item.id + " (" + (prod ? prod.name : item.sku) + ")" }),
+      el("p", { class: "small muted", text: item.approval_reason || "Held for typed correction or new product." }),
+      msg,
+      el("label", { for: "ap-note", text: "Note" }), noteIn,
+      showMrpOpt ? el("label", { class: "chk", style: "margin-top:8px" }, setMrpChk, "Set MRP Rs. " + item.mrp + " as exact expected price for " + item.sku) : null,
+      el("div", { class: "row end", style: "margin-top:10px" }, el("button", { class: "btn", type: "button", text: "Close", onclick: () => clear(editor) }), go)));
+    editor.scrollIntoView({ behavior: "smooth" });
+  }
+  function openEditor(item) {
+    clear(editor).append(el("div", { class: "card" }, el("h2", { text: "Correct pack #" + item.id }),
+      fixForm(item, () => { clear(editor); refresh(); }),
+      el("div", { class: "row end" }, el("button", { class: "btn", type: "button", text: "Close", onclick: () => clear(editor) }))));
+    editor.scrollIntoView({ behavior: "smooth" });
+  }
+  function refresh() { loadReminders(); if (onlyReminders) return; loadAlerts(); loadSummary(); loadItems(); }
+  if (onlyReminders) host.append(remHost, el("p", { class: "small muted", text: "Stock, selling and corrections are on the Inventory page." }));
+  else host.append(remHost, alertsHost, sumHost, sellHost, editor, itemsHost);
+  try { products = await getJson("/api/products"); } catch (e) { return showError(host, e); }
+  if (!onlyReminders) drawSell();
+  refresh();
+}
+
+// ---------------------------------------------------------------- stock check (count packs by scanning their barcodes)
+async function renderStockCheck() {
+  const host = el("div");
+  clear($app).append(shell("#/stockcheck", host));
+  let summary;
+  try { summary = await getJson("/api/stock/summary"); } catch (e) { return showError(host, e); }
+  const status = el("div"), last = el("div"), tableHost = el("div");
+  const cam = cameraBox(status);
+  const counted = {}, names = {}, history = [];
+  let unknown = 0, busy = false;
+  const system = Object.fromEntries(summary.products.map((r) => [r.sku, r.sellable + r.expired + r.held]));
+  summary.products.forEach((r) => { names[r.sku] = r.name; });
+  const scanBtn = el("button", { class: "btn primary", type: "button", text: "Count this pack  (Space)", disabled: true });
+  const undoBtn = el("button", { class: "btn", type: "button", text: "Undo last count", disabled: true });
+  const resetBtn = el("button", { class: "btn", type: "button", text: "Start over" });
+
+  function draw() {
+    clear(tableHost);
+    const skus = [...new Set([...Object.keys(system), ...Object.keys(counted)])].sort();
+    tableHost.append(...[skus.length ? el("div", { class: "tablewrap" }, el("table", {},
+      el("thead", {}, el("tr", {}, ["Product", "Counted", "In the system", "Difference"].map((t) => el("th", { text: t })))),
+      el("tbody", {}, skus.map((k) => { const c = counted[k] || 0, s = system[k] || 0, d = c - s;
+        return el("tr", {}, el("td", { text: (names[k] || k) + " (" + k + ")" }), el("td", { text: String(c) }), el("td", { text: String(s) }),
+          el("td", {}, d === 0 ? el("span", { class: "badge PASS", text: "MATCH" }) : el("span", { class: "badge " + (d < 0 ? "FAIL" : "REVIEW"), text: (d > 0 ? "+" : "") + d + (d < 0 ? " missing" : " extra") }))); })))) : el("p", { class: "muted", text: "No packs counted yet." }),
+      unknown ? el("p", { class: "small muted", text: unknown + " scan(s) had a barcode that matches no registered product." }) : null].filter(Boolean));
+    undoBtn.disabled = !history.length;
+  }
+  async function scan() {
+    if (!cam.isOn() || busy) return;
+    const blob = await cam.grab(); if (!blob) return;
+    busy = true; scanBtn.disabled = true; clear(last);
+    try {
+      const fd = new FormData(); fd.append("file", blob, "scan.jpg");
+      const r = await (await api("/api/stock/identify", { method: "POST", body: fd })).json();
+      if (!r.decoded) { last.append(el("div", { class: "msg err", role: "alert", text: "No barcode could be read. Move the barcode into the frame and try again. Nothing was counted." })); }
+      else if (!r.product) { unknown += 1; history.push(null); last.append(el("div", { class: "msg err", role: "alert", text: "Barcode " + r.barcode + " matches no registered product." })); }
+      else { counted[r.product.sku] = (counted[r.product.sku] || 0) + 1; names[r.product.sku] = r.product.name; history.push(r.product.sku); last.append(el("div", { class: "msg ok", role: "status", text: "Counted: " + r.product.name })); }
+      draw();
+    } catch (e) { showError(last, e); }
+    busy = false; if (cam.isOn()) scanBtn.disabled = false;
+  }
+  undoBtn.addEventListener("click", () => { if (!history.length) return; const k = history.pop(); if (k === null) unknown -= 1; else counted[k] -= 1; clear(last); draw(); });
+  resetBtn.addEventListener("click", () => { Object.keys(counted).forEach((k) => delete counted[k]); history.length = 0; unknown = 0; clear(last); draw(); });
+  cam.onChange((on) => { scanBtn.disabled = !on || busy; });
+  scanBtn.addEventListener("click", scan);
+  const key = (e) => { if (e.code === "Space" && !/^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(document.activeElement.tagName)) { e.preventDefault(); scan(); } };
+  document.addEventListener("keydown", key);
+  state.cleanup = () => { cam.stop(); document.removeEventListener("keydown", key); };
+  draw();
+  host.append(el("div", { class: "grid cols-2" },
+    el("div", { class: "card" }, el("h1", { text: "Stock check" }),
+      el("p", { class: "muted", text: "Scan the barcode of each pack on the shelf, once per pack. The count is compared with what the system says is on the shelf (sellable, expired and held packs; damaged packs are kept apart). Nothing is changed by a check." }),
+      cam.view, status, el("div", { class: "row", style: "margin-top:12px" }, cam.startBtn, scanBtn, cam.stopBtn), last),
+    el("div", { class: "card" }, el("h2", { text: "Count" }), tableHost, el("div", { class: "row", style: "margin-top:12px" }, undoBtn, resetBtn))));
+}
+
+// ---------------------------------------------------------------- router
+function route() {
+  if (state.cleanup) { state.cleanup(); state.cleanup = null; }
+  if (!state.token) { renderLogin(); return; }
+  const hash = location.hash || "#/home";
+  const m = hash.match(/^#\/inspection\/(\d+)$/);
+  if (m) return renderInspection(m[1]);
+  const pages = { "#/home": renderHome, "#/reminders": () => renderInventory("reminders"), "#/scantostock": renderScanToStock, "#/stockin": renderStockIn, "#/inventory": renderInventory, "#/stockcheck": renderStockCheck, "#/inspect": renderInspect, "#/batch": renderBatch, "#/camera": renderCamera, "#/review": renderReview, "#/history": renderHistory, "#/analytics": renderAnalytics, "#/products": renderProducts, "#/users": renderUsers };
+  (pages[hash] || renderHome)();
+  window.scrollTo(0, 0);
+}
+window.addEventListener("hashchange", route);
+route();
+</script>
+</body>
+</html>
